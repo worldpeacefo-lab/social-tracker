@@ -1,0 +1,2493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>사회실험 트래커</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #273549;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-dark: #2563eb;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --purple: #8b5cf6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding-bottom: 92px;
+    overflow-x: hidden;
+  }
+  button, input, textarea { font-family: inherit; color: inherit; }
+  button { cursor: pointer; border: none; border-radius: 12px; font-weight: 600; transition: transform 0.08s, opacity 0.15s; }
+  button:active { transform: scale(0.97); }
+  .hidden { display: none !important; }
+
+  header {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(15, 23, 42, 0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .h-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .h-title { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .h-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn-ghost { background: var(--surface); border: 1px solid var(--border); padding: 7px 10px; font-size: 12px; border-radius: 10px; white-space: nowrap; }
+  .btn-sm { padding: 5px 8px; font-size: 11px; border-radius: 9px; white-space: nowrap; }
+  .btn-active { background: rgba(59, 130, 246, 0.22); border-color: #3b82f6; color: #93c5fd; }
+  .btn-active-emerald { background: rgba(16, 185, 129, 0.22); border-color: #10b981; color: #6ee7b7; }
+
+  main { max-width: 640px; margin: 0 auto; padding: 14px 16px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    margin-bottom: 14px;
+  }
+  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+  .stat-box { background: var(--bg); border-radius: 12px; padding: 10px 6px; border: 1px solid var(--border); }
+  .stat-val { font-size: 19px; font-weight: 800; color: var(--primary); }
+  .stat-val.green { color: var(--success); }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .btn-primary {
+    width: 100%; background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff; padding: 13px 16px; font-size: 15px; font-weight: 700;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+  }
+  .btn-success {
+    width: 100%; background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff; padding: 13px 16px; font-size: 15px; font-weight: 700;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+  }
+  .btn-danger {
+    width: 100%; background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: #fff; padding: 12px 16px; font-size: 14px; font-weight: 700;
+  }
+
+  .plan-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer;
+  }
+  .plan-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+  .plan-date { font-size: 16px; font-weight: 700; }
+  .plan-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .progress-bg { width: 100%; height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; margin: 8px 0; }
+  .progress-bar { height: 100%; background: var(--primary); border-radius: 99px; transition: width 0.25s; }
+  .progress-bar.done { background: var(--success); }
+
+  .badges { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+    background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+  }
+  .b-o1 { background: rgba(148,163,184,0.16); color: #cbd5e1; border-color: rgba(148,163,184,0.3); }
+  .b-o2 { background: rgba(239,68,68,0.16); color: #fca5a5; border-color: rgba(239,68,68,0.35); }
+  .b-o3 { background: rgba(245,158,11,0.16); color: #fcd34d; border-color: rgba(245,158,11,0.35); }
+  .b-o4 { background: rgba(16,185,129,0.16); color: #6ee7b7; border-color: rgba(16,185,129,0.35); }
+  .b-o5 { background: rgba(139,92,246,0.2); color: #c4b5fd; border-color: rgba(139,92,246,0.4); }
+  .b-bonus { background: rgba(250,204,21,0.18); color: #fde047; border-color: rgba(250,204,21,0.4); }
+  .b-target { background: rgba(59,130,246,0.18); color: #93c5fd; border-color: rgba(59,130,246,0.35); }
+  .b-kakao { background: rgba(254,229,0,0.18); color: #fef08a; border-color: rgba(254,229,0,0.4); }
+  .b-track { background: rgba(16,185,129,0.16); color: #6ee7b7; border-color: rgba(16,185,129,0.38); }
+
+  .timer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+  .timer-cell { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
+  .timer-num { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: #38bdf8; }
+  .timer-controls { display: flex; gap: 8px; }
+  .timer-controls button { flex: 1; padding: 10px; font-size: 13px; }
+
+  .track-panel { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+  .track-status-line {
+    font-size: 12px; font-weight: 600; color: #e2e8f0;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 10px; margin-bottom: 8px; line-height: 1.4;
+  }
+  .track-sub-note { font-size: 11px; color: var(--muted); margin-top: 2px; font-weight: 400; }
+  .track-row { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  .int-btn { flex: 1; min-width: 48px; padding: 6px 4px; font-size: 11px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); border-radius: 9px; }
+  .int-btn.active { background: rgba(16, 185, 129, 0.22); border-color: #10b981; color: #6ee7b7; }
+  .track-tip { font-size: 10px; color: var(--muted); margin-top: 7px; line-height: 1.35; }
+  .btn-pocket {
+    width: 100%; margin-top: 7px; padding: 9px 10px; font-size: 12px; font-weight: 700;
+    background: #020617; color: #6ee7b7; border: 1px solid #065f46; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+
+  .map-wrap {
+    position: relative; width: 100%; height: 205px;
+    background: #0b1220; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-top: 8px;
+  }
+  .map-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .map-summary-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
+    margin-top: 8px; padding: 7px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    font-size: 11px;
+  }
+
+  .tab-row { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tab-btn { flex: 1; padding: 8px; font-size: 12px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); }
+  .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .bar-row { margin-bottom: 8px; }
+  .bar-lbl { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+  .bar-track { height: 7px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; }
+
+  .mission-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; cursor: pointer;
+  }
+  .mission-item.pending { border-style: dashed; opacity: 0.92; }
+  .m-num {
+    width: 38px; height: 38px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0;
+  }
+  .m-body { flex: 1; min-width: 0; }
+  .m-memo { font-size: 13px; color: var(--text); margin-top: 4px; word-break: break-word; }
+  .m-memo.empty { color: var(--muted); font-size: 12px; }
+
+  .fab-voice {
+    position: fixed; right: 16px; bottom: 18px; z-index: 35;
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: #fff;
+    padding: 14px 18px; border-radius: 99px; font-size: 14px; font-weight: 700;
+    box-shadow: 0 6px 20px rgba(109, 40, 217, 0.45);
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(2, 6, 23, 0.82);
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  @media (min-width: 640px) { .modal-backdrop { align-items: center; padding: 16px; } }
+  .modal-sheet {
+    background: var(--surface); border: 1px solid var(--border);
+    width: 100%; max-width: 540px; max-height: 92vh; overflow-y: auto;
+    border-radius: 20px 20px 0 0; padding: 18px 16px 24px;
+  }
+  @media (min-width: 640px) { .modal-sheet { border-radius: 20px; } }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+  .modal-title { font-size: 17px; font-weight: 800; }
+  .field-lbl { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin: 12px 0 6px; }
+  .input-box {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 12px; font-size: 14px; color: var(--text);
+  }
+  .chip-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .chip-btn {
+    padding: 10px 4px; font-size: 12px; background: var(--bg);
+    border: 1px solid var(--border); color: var(--muted); border-radius: 10px;
+  }
+  .chip-btn.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .outcome-grid { display: grid; grid-template-columns: 1fr; gap: 7px; }
+  .outcome-btn {
+    padding: 12px 14px; text-align: left; font-size: 14px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .outcome-btn.selected { border-width: 2px; border-color: var(--primary); background: rgba(59,130,246,0.15); }
+
+  .fs-map {
+    position: fixed; inset: 0; z-index: 60;
+    width: 100vw; height: 100vh; height: 100dvh;
+    background: #070d19; display: flex; flex-direction: column;
+  }
+  .fs-top {
+    padding: 10px 12px; background: rgba(15,23,42,0.96); border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .fs-top-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .fs-area { position: relative; flex: 1; width: 100%; overflow: hidden; }
+  .fs-zoom {
+    position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 15;
+  }
+  .fs-zoom button {
+    width: 40px; height: 40px; background: rgba(15,23,42,0.92); border: 1px solid var(--border);
+    font-size: 18px; color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+  }
+  .fs-bottom { padding: 10px 14px 12px; background: rgba(15,23,42,0.96); border-top: 1px solid var(--border); }
+  .fs-track-line { font-size: 11px; color: #6ee7b7; font-weight: 700; margin-bottom: 4px; }
+
+  .k-pin {
+    width: 26px; height: 26px; border-radius: 99px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; border: 2px solid #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.45); cursor: pointer; user-select: none;
+  }
+  .k-pin.selected { width: 32px; height: 32px; font-size: 12px; border: 3px solid #fde047; }
+  .k-dist {
+    background: rgba(15,23,42,0.92); color: #f0f9ff; border: 1px solid #38bdf8;
+    border-radius: 99px; padding: 1px 6px; font-size: 10px; font-weight: 700;
+    white-space: nowrap; pointer-events: none;
+  }
+  .k-arrow {
+    width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent;
+    border-bottom: 9px solid #0284c7; pointer-events: none;
+  }
+  .k-badge {
+    padding: 2px 7px; border-radius: 99px; font-size: 10px; font-weight: 800;
+    white-space: nowrap; pointer-events: none; border: 1.5px solid #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+  }
+  .k-badge.start { background: #047857; color: #fff; }
+  .k-badge.paused { background: #d97706; color: #fff; }
+  .k-badge.stopped { background: #475569; color: #fff; }
+  .k-badge.now { background: #0284c7; color: #fff; }
+  .k-myloc {
+    width: 14px; height: 14px; border-radius: 99px; background: #3b82f6;
+    border: 2px solid #fff; box-shadow: 0 0 0 5px rgba(59,130,246,0.35); pointer-events: none;
+  }
+
+  .info-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; font-size: 12px; color: var(--muted); line-height: 1.5;
+  }
+  .toast {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 90;
+    background: #0f172a; border: 1px solid var(--primary); color: #fff;
+    padding: 10px 16px; border-radius: 99px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55); max-width: 92vw; text-align: center;
+  }
+
+  /* OLED Black Pocket Mode */
+  .pocket-overlay {
+    position: fixed; inset: 0; z-index: 100;
+    width: 100vw; height: 100vh; height: 100dvh;
+    background: #000000; color: #9ca3af;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 36px 24px 44px; touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .pocket-content {
+    flex: 1; width: 100%; max-width: 340px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 10px; transition: transform 0.8s ease;
+  }
+  .pocket-clock { font-size: 46px; font-weight: 300; letter-spacing: 2px; color: #9ca3af; font-variant-numeric: tabular-nums; line-height: 1.05; }
+  .pocket-status { font-size: 14px; font-weight: 700; color: #6ee7b7; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .pocket-dot { width: 8px; height: 8px; border-radius: 99px; background: #10b981; display: inline-block; }
+  .pocket-dot.paused { background: #f59e0b; }
+  .pocket-dot.idle { background: #475569; }
+  .pocket-metrics { font-size: 18px; font-weight: 700; color: #6ee7b7; font-variant-numeric: tabular-nums; }
+  .pocket-timers { display: flex; gap: 18px; font-size: 13px; color: #9ca3af; font-variant-numeric: tabular-nums; }
+  .pocket-gps { font-size: 11px; color: #9ca3af; line-height: 1.45; }
+  .pocket-guide { font-size: 11px; color: #64748b; border-top: 1px solid #111827; padding-top: 10px; margin-top: 6px; max-width: 280px; }
+  .pocket-unlock-wrap { width: 100%; max-width: 300px; text-align: center; touch-action: pan-x; }
+  .pocket-unlock-lbl { font-size: 12px; color: #9ca3af; margin-bottom: 10px; letter-spacing: 0.5px; }
+  .pocket-slider {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 48px; border-radius: 99px;
+    background: #0a0f18; border: 1px solid #1e293b;
+    outline: none; touch-action: pan-x; padding: 0 4px;
+  }
+  .pocket-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 42px; height: 42px; border-radius: 99px;
+    background: #0f172a; border: 2px solid #10b981; cursor: pointer;
+  }
+  .pocket-slider::-moz-range-thumb {
+    width: 42px; height: 42px; border-radius: 99px;
+    background: #0f172a; border: 2px solid #10b981; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-left">
+    <button type="button" id="btn-back" class="btn-ghost hidden">← 목록</button>
+    <div style="min-width:0;">
+      <div id="header-title" class="h-title">🧪 사회실험 트래커</div>
+      <div id="header-sub" class="h-sub">길거리 사회실험 계획 · 실행 · 기록</div>
+    </div>
+  </div>
+  <div style="display:flex; gap:5px; flex-shrink:0;">
+    <button type="button" id="btn-open-kakao" class="btn-ghost">🔑 키</button>
+    <button type="button" id="btn-open-backup" class="btn-ghost">💾 백업</button>
+    <button type="button" id="btn-delete-plan" class="btn-ghost hidden" style="color:#fca5a5;">🗑️ 삭제</button>
+  </div>
+</header>
+
+<main>
+  <div id="view-home"></div>
+  <div id="view-detail" class="hidden"></div>
+</main>
+
+<button type="button" id="btn-fab-voice" class="fab-voice">🎤 말로 입력</button>
+
+<!-- 새 계획 모달 -->
+<div id="modal-plan" class="modal-backdrop hidden">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="modal-title">새 사회실험 계획</div>
+      <button type="button" class="btn-ghost" data-close="modal-plan">닫기</button>
+    </div>
+    <label class="field-lbl">날짜 선택</label>
+    <div style="display:flex; gap:6px; margin-bottom:8px;">
+      <button type="button" class="btn-ghost" style="flex:1;" id="btn-date-today">오늘</button>
+      <button type="button" class="btn-ghost" style="flex:1;" id="btn-date-tomorrow">내일</button>
+    </div>
+    <input type="date" id="input-plan-date" class="input-box">
+    <label class="field-lbl">목표 횟수 (달성 후에도 11번, 12번 계속 추가 가능)</label>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:8px;">
+      <button type="button" class="btn-ghost count-preset" data-cnt="10">10회</button>
+      <button type="button" class="btn-ghost count-preset" data-cnt="20">20회</button>
+      <button type="button" class="btn-ghost count-preset" data-cnt="30">30회</button>
+      <button type="button" class="btn-ghost count-preset" data-cnt="50">50회</button>
+    </div>
+    <input type="number" id="input-plan-count" class="input-box" min="1" max="500" value="10">
+    <label class="field-lbl">장소 / 메모 (선택)</label>
+    <input type="text" id="input-plan-note" class="input-box" placeholder="예: 홍대입구역, 저녁 퇴근길">
+    <div style="margin-top:16px;">
+      <button type="button" id="btn-save-plan" class="btn-primary">계획 생성하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 미션 기록 모달 -->
+<div id="modal-mission" class="modal-backdrop hidden">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div id="mission-modal-title" class="modal-title">미션 #1 기록</div>
+      <button type="button" class="btn-ghost" data-close="modal-mission">닫기</button>
+    </div>
+    <div id="mission-time-info" style="font-size:12px; color:#38bdf8; margin-bottom:6px;"></div>
+    <label class="field-lbl">대상유형</label>
+    <div id="target-chips" class="chip-grid"></div>
+    <label class="field-lbl">결과 유형</label>
+    <div id="outcome-list" class="outcome-grid"></div>
+    <label class="field-lbl">간단한 메모 (느낀점 / 기억할 사항)</label>
+    <textarea id="input-mission-memo" class="input-box" rows="2" placeholder="예: 밝게 인사했더니 웃으면서 바쁘다고 거절함"></textarea>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; gap:6px; flex-wrap:wrap;">
+      <span class="field-lbl" style="margin:0;">실행 위치 (핀 드래그 / 지도 터치 조정)</span>
+      <div style="display:flex; gap:5px;">
+        <button type="button" id="btn-gps-now" class="btn-ghost btn-sm">📍 현재 GPS</button>
+        <button type="button" id="btn-gps-test" class="btn-ghost btn-sm">🧪 테스트 위치 찍기</button>
+      </div>
+    </div>
+    <div id="gps-status" style="font-size:11px; color:var(--muted); margin-top:4px;">위치 확인 중...</div>
+    <div class="map-wrap" style="height:165px;">
+      <div id="mini-kakao-map" class="map-layer hidden"></div>
+      <canvas id="mini-map-canvas" class="map-layer"></canvas>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:16px;">
+      <button type="button" id="btn-reset-mission" class="btn-ghost hidden" style="color:#fca5a5;">초기화</button>
+      <button type="button" id="btn-save-mission" class="btn-success" style="flex:1;">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 카카오맵 키 모달 -->
+<div id="modal-kakao" class="modal-backdrop hidden">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="modal-title">🔑 카카오맵 API 키 설정</div>
+      <button type="button" class="btn-ghost" data-close="modal-kakao">닫기</button>
+    </div>
+    <div id="kakao-status-box" class="info-box" style="margin-bottom:10px;"></div>
+    <div class="info-box" style="margin-bottom:10px;">
+      <div><strong>현재 접속 도메인:</strong></div>
+      <div id="kakao-origin-text" style="color:#93c5fd; word-break:break-all; margin-top:2px;"></div>
+      <div style="margin-top:4px; font-size:11px;">카카오 디벨로퍼스 → 플랫폼 키 → JavaScript 키 → <strong>JavaScript SDK 도메인</strong>에 위 주소가 등록되어 있어야 지도가 열립니다.</div>
+    </div>
+    <label class="field-lbl">카카오 JavaScript 키 (영문+숫자 조합)</label>
+    <input type="text" id="input-kakao-key" class="input-box" placeholder="예: 1a2b3c4d5e6f..." autocomplete="off">
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button type="button" id="btn-delete-kakao-key" class="btn-ghost" style="color:#fca5a5;">키 삭제</button>
+      <button type="button" id="btn-save-kakao-key" class="btn-primary" style="flex:1;">저장하고 연결</button>
+    </div>
+  </div>
+</div>
+
+<!-- 말로 입력 모달 -->
+<div id="modal-voice" class="modal-backdrop hidden">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="modal-title">🎤 말로 / 텍스트 자동 입력</div>
+      <button type="button" class="btn-ghost" data-close="modal-voice">닫기</button>
+    </div>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+      예시: "내일 30회 계획 만들어줘", "실험 시작해줘", "실험 종료해줘", "방금 2명이었고 대화후 거절, 메모는 웃으면서 바쁘다고 함"
+    </p>
+    <button type="button" id="btn-start-speech" class="btn-primary" style="margin-bottom:10px;">🎙️ 음성 인식 시작</button>
+    <div id="speech-status" style="font-size:12px; color:#a78bfa; margin-bottom:8px;"></div>
+    <textarea id="input-voice-text" class="input-box" rows="3" placeholder="음성 인식 내용이 여기에 표시되며 직접 입력도 가능합니다."></textarea>
+    <button type="button" id="btn-apply-voice" class="btn-success" style="margin-top:12px;">내용 분석해서 바로 적용</button>
+  </div>
+</div>
+
+<!-- 백업 / 복원 모달 -->
+<div id="modal-backup" class="modal-backdrop hidden">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="modal-title">💾 데이터 백업 및 복원</div>
+      <button type="button" class="btn-ghost" data-close="modal-backup">닫기</button>
+    </div>
+    <label class="field-lbl">1. 내 기록 백업하기 (미션 + 이동경로 포함)</label>
+    <div style="display:flex; gap:8px;">
+      <button type="button" id="btn-export-file" class="btn-primary" style="flex:1; font-size:13px;">📥 JSON 파일 저장</button>
+      <button type="button" id="btn-export-copy" class="btn-ghost" style="flex:1; font-size:13px;">📋 백업 텍스트 복사</button>
+    </div>
+    <label class="field-lbl" style="margin-top:16px;">2. 백업 데이터 복원하기</label>
+    <input type="file" id="input-import-file" accept=".json,application/json" class="input-box" style="margin-bottom:8px; font-size:12px;">
+    <textarea id="input-import-text" class="input-box" rows="3" placeholder="또는 복사해 둔 백업 텍스트를 여기에 붙여넣으세요."></textarea>
+    <button type="button" id="btn-preview-restore" class="btn-ghost" style="width:100%; margin-top:8px;">데이터 확인하기</button>
+    <div id="restore-preview-box" class="hidden" style="margin-top:10px; padding:10px; background:var(--bg); border-radius:12px; border:1px solid var(--border);">
+      <div id="restore-preview-text" style="font-size:13px; margin-bottom:8px;"></div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="btn-restore-merge" class="btn-primary" style="flex:1; font-size:12px; padding:10px;">기존에 병합</button>
+        <button type="button" id="btn-restore-replace" class="btn-ghost" style="flex:1; font-size:12px; padding:10px; color:#fca5a5;">덮어쓰기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 커스텀 확인 모달 -->
+<div id="modal-confirm" class="modal-backdrop hidden">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div id="confirm-title" class="modal-title">확인</div>
+      <button type="button" class="btn-ghost" data-close="modal-confirm">취소</button>
+    </div>
+    <p id="confirm-text" style="font-size:14px; color:var(--text); margin-bottom:16px;"></p>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn-ghost" style="flex:1;" data-close="modal-confirm">취소</button>
+      <button type="button" id="btn-confirm-yes" class="btn-danger" style="flex:1;">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 전체화면 지도 모달 -->
+<div id="modal-fs-map" class="fs-map hidden">
+  <div class="fs-top">
+    <div class="fs-top-row">
+      <div style="min-width:0; flex:1;">
+        <div style="font-size:14px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">🗺️ 실행 위치 및 걸음 이동경로</div>
+        <div id="fs-map-sub" style="font-size:11px; color:var(--muted);">핀 터치 · 드래그 · 확대/축소</div>
+      </div>
+      <button type="button" id="btn-fs-fit" class="btn-ghost btn-sm">🎯 전체맞춤</button>
+      <button type="button" id="btn-fs-close" class="btn-ghost btn-sm">✕ 닫기</button>
+    </div>
+    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+      <button type="button" id="btn-fs-track" class="btn-ghost btn-sm btn-active-emerald">걸음경로</button>
+      <button type="button" id="btn-fs-route" class="btn-ghost btn-sm btn-active">미션선</button>
+      <button type="button" id="btn-fs-dist" class="btn-ghost btn-sm btn-active">거리</button>
+      <button type="button" id="btn-fs-mode" class="btn-ghost btn-sm">배경</button>
+      <button type="button" id="btn-fs-kakao-key" class="btn-ghost btn-sm">🔑 키</button>
+    </div>
+  </div>
+  <div class="fs-area">
+    <div id="fs-kakao-map" class="map-layer hidden"></div>
+    <canvas id="fs-map-canvas" class="map-layer"></canvas>
+    <div class="fs-zoom">
+      <button type="button" id="btn-zoom-in">+</button>
+      <button type="button" id="btn-zoom-out">−</button>
+      <button type="button" id="btn-fs-myloc" style="font-size:15px;">📍</button>
+    </div>
+  </div>
+  <div class="fs-bottom">
+    <div id="fs-track-summary" class="fs-track-line">🚶 걸음 이동 0m (0점)</div>
+    <div id="fs-selected-info" style="font-size:13px; margin-bottom:8px;">미션 핀을 선택하면 상세 정보가 표시됩니다.</div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" id="btn-fs-prev" class="btn-ghost" style="flex:1;">◀ 이전</button>
+      <button type="button" id="btn-fs-next" class="btn-ghost" style="flex:1;">다음 ▶</button>
+      <button type="button" id="btn-fs-record" class="btn-success" style="flex:1.4; padding:10px;">▶ 다음 미션</button>
+    </div>
+  </div>
+</div>
+
+<!-- OLED 블랙 주머니 절전 모드 오버레이 -->
+<div id="pocket-overlay" class="pocket-overlay hidden">
+  <div id="pocket-content" class="pocket-content">
+    <div id="pocket-clock" class="pocket-clock">00:00:00</div>
+    <div class="pocket-status"><span id="pocket-dot" class="pocket-dot idle"></span><span id="pocket-status-text">대기 중</span></div>
+    <div id="pocket-metrics" class="pocket-metrics">0점 · 0m</div>
+    <div class="pocket-timers">
+      <span>총 <strong id="pocket-total-time">00:00</strong></span>
+      <span>미션 <strong id="pocket-seg-time">00:00</strong></span>
+    </div>
+    <div id="pocket-gps-info" class="pocket-gps">GPS 수신 대기 중</div>
+    <div id="pocket-wakelock-info" class="pocket-gps">자동 잠금 주의: 화면 꺼짐 시간 늘리기 권장</div>
+    <div class="pocket-guide">전원 버튼으로 끄지 말고 이 화면 그대로 주머니에 넣어두세요.</div>
+  </div>
+  <div class="pocket-unlock-wrap">
+    <div class="pocket-unlock-lbl">밀어서 잠금 해제 ≫</div>
+    <input type="range" id="pocket-unlock-slider" class="pocket-slider" min="0" max="100" value="0" aria-label="밀어서 잠금 해제">
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  var KAKAO_APP_KEY = "";
+  var STORAGE_KEY = "social_exp_tracker_plans_v1";
+  var LEGACY_KEYS = ["social_experiment_plans_v1", "social_experiment_tracker_v1"];
+  var KAKAO_KEY_STORAGE = "social_exp_tracker_kakao_key_v1";
+  var KAKAO_KEY_CANDIDATES = [
+    "social_exp_tracker_kakao_key_v1",
+    "social_exp_kakao_key_v1",
+    "kakao_app_key",
+    "kakaoMapAppKey",
+    "social_exp_tracker_kakao_app_key",
+    "KAKAO_APP_KEY"
+  ];
+  var MAP_MODE_KEY = "social_exp_tracker_map_mode_v1";
+  var TRACK_CFG_KEY = "social_exp_tracker_track_cfg_v1";
+
+  var DEF_LAT = 37.5563;
+  var DEF_LNG = 126.9236;
+  var TILE = 256;
+  var MAX_CACHE = 96;
+
+  var TARGETS = {
+    1: { label: "1명", short: "1명" },
+    2: { label: "2명", short: "2명" },
+    3: { label: "3명", short: "3명" },
+    4: { label: "4명", short: "4명" },
+    5: { label: "5명이상", short: "5명+" }
+  };
+
+  var OUTCOMES = {
+    1: { label: "1. 무반응", short: "무반응", color: "#94a3b8", badge: "b-o1" },
+    2: { label: "2. 바로 거절", short: "바로 거절", color: "#ef4444", badge: "b-o2" },
+    3: { label: "3. 대화후 거절", short: "대화후 거절", color: "#f59e0b", badge: "b-o3" },
+    4: { label: "4. 연락처 받음", short: "연락처 받음", color: "#10b981", badge: "b-o4" },
+    5: { label: "5. 즉석데이트", short: "즉석데이트", color: "#8b5cf6", badge: "b-o5" }
+  };
+
+  /* Safe storage wrapper with in-memory fallback for sandboxed iframes */
+  var memStore = {};
+  function lsGet(k) {
+    try { return window.localStorage.getItem(k); }
+    catch (e) { return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null; }
+  }
+  function lsSet(k, v) {
+    try { window.localStorage.setItem(k, v); }
+    catch (e) { memStore[k] = String(v); }
+  }
+  function lsRemove(k) {
+    try { window.localStorage.removeItem(k); }
+    catch (e) { delete memStore[k]; }
+  }
+
+  var state = {
+    plans: [],
+    view: "home",
+    activePlanId: null,
+    statTab: "outcome",
+    editingNum: null,
+    selTarget: 1,
+    selOutcome: 2,
+    pendingLoc: null,
+    pendingTime: null,
+    pendingRestore: null,
+    myLoc: null,
+    mapMode: "osm",
+    kakaoStatus: "empty",
+    pocketOpen: false,
+    confirmCb: null,
+    trackCfg: {
+      enabled: true,
+      intervalSec: 15,
+      minMoveM: 5,
+      keepScreenOn: false,
+      showTrack: true,
+      showMissionRoute: true,
+      showDist: true
+    },
+    fs: {
+      cLat: DEF_LAT, cLng: DEF_LNG, z: 16, selNum: null,
+      ptrs: {}, drag: false, moved: false, sx: 0, sy: 0, lx: 0, ly: 0, pinchD: 0, pinchZ: 16
+    }
+  };
+
+  var tracker = {
+    planId: null,
+    watchId: null,
+    intervalId: null,
+    lastLivePos: null,
+    lastAutoTs: 0,
+    lastResumeAt: 0,
+    lastError: "",
+    wakeLock: null
+  };
+  var pocketShiftTimer = null;
+
+  var kCompact = { map: null, overlays: [], polylines: [], container: null };
+  var kFs = { map: null, overlays: [], polylines: [], myLocOverlay: null };
+  var kMini = { map: null, marker: null };
+  var tileCache = {};
+  var tileOrder = [];
+  var rafRedraw = null;
+  var kakaoCallbacks = [];
+
+  function $(id) { return document.getElementById(id); }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function esc(str) {
+    return String(str || "").replace(/[&<>"']/g, function(c) {
+      if (c === "&") return "&amp;";
+      if (c === "<") return "&lt;";
+      if (c === ">") return "&gt;";
+      if (c === '"') return "&quot;";
+      return "&#39;";
+    });
+  }
+  function showToast(msg) {
+    var el = $("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function() { el.classList.add("hidden"); }, 2800);
+  }
+  function openConfirm(title, text, yesLabel, onYes) {
+    $("confirm-title").textContent = title || "확인";
+    $("confirm-text").textContent = text || "계속 진행할까요?";
+    $("btn-confirm-yes").textContent = yesLabel || "확인";
+    state.confirmCb = onYes || null;
+    $("modal-confirm").classList.remove("hidden");
+  }
+  function offsetDate(days) {
+    var d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  function formatDateKo(s) {
+    if (!s) return "";
+    var p = s.split("-");
+    if (p.length !== 3) return s;
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    var w = ["일", "월", "화", "수", "목", "금", "토"];
+    return Number(p[1]) + "월 " + Number(p[2]) + "일 (" + (w[d.getDay()] || "") + ")";
+  }
+  function formatClock(ts) {
+    if (!ts) return "";
+    var d = new Date(ts);
+    return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+  function formatClockSec(ts) {
+    if (!ts) return "";
+    var d = new Date(ts);
+    return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+  }
+  function formatMMSS(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    return pad2(Math.floor(sec / 60)) + ":" + pad2(sec % 60);
+  }
+  function formatDurKo(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return m > 0 ? (m + "분 " + s + "초") : (s + "초");
+  }
+  function fmtDist(m) {
+    if (m >= 1000) return (m / 1000).toFixed(2).replace(/\.?0+$/, "") + "km";
+    return Math.round(m) + "m";
+  }
+
+  /* Config & Keys */
+  function loadTrackCfg() {
+    var raw = lsGet(TRACK_CFG_KEY);
+    if (!raw) return;
+    try {
+      var c = JSON.parse(raw);
+      if (c && typeof c === "object") {
+        if (typeof c.enabled === "boolean") state.trackCfg.enabled = c.enabled;
+        if ([10, 15, 30, 60].indexOf(Number(c.intervalSec)) !== -1) state.trackCfg.intervalSec = Number(c.intervalSec);
+        if (typeof c.minMoveM === "number" && c.minMoveM >= 0) state.trackCfg.minMoveM = c.minMoveM;
+        if (typeof c.keepScreenOn === "boolean") state.trackCfg.keepScreenOn = c.keepScreenOn;
+        if (typeof c.showTrack === "boolean") state.trackCfg.showTrack = c.showTrack;
+        if (typeof c.showMissionRoute === "boolean") state.trackCfg.showMissionRoute = c.showMissionRoute;
+        if (typeof c.showDist === "boolean") state.trackCfg.showDist = c.showDist;
+      }
+    } catch (e) {}
+  }
+  function saveTrackCfg() {
+    try { lsSet(TRACK_CFG_KEY, JSON.stringify(state.trackCfg)); } catch (e) {}
+  }
+
+  function getKakaoKey() {
+    var hard = String(KAKAO_APP_KEY || "").trim();
+    if (hard) return hard;
+    for (var i = 0; i < KAKAO_KEY_CANDIDATES.length; i++) {
+      var v = String(lsGet(KAKAO_KEY_CANDIDATES[i]) || "").trim();
+      if (v) return v;
+    }
+    return "";
+  }
+  function saveKakaoKey(val) {
+    lsSet(KAKAO_KEY_STORAGE, val);
+    for (var i = 0; i < KAKAO_KEY_CANDIDATES.length; i++) {
+      var k = KAKAO_KEY_CANDIDATES[i];
+      if (k !== KAKAO_KEY_STORAGE && lsGet(k) !== null) lsSet(k, val);
+    }
+  }
+  function clearKakaoKey() {
+    for (var i = 0; i < KAKAO_KEY_CANDIDATES.length; i++) lsRemove(KAKAO_KEY_CANDIDATES[i]);
+  }
+
+  function ensureKakaoLoaded(cb) {
+    var key = getKakaoKey();
+    if (!key) { state.kakaoStatus = "empty"; if (cb) cb(false); return; }
+    try {
+      if (state.kakaoStatus === "ready" && window.kakao && window.kakao.maps && window.kakao.maps.Map) {
+        if (cb) cb(true); return;
+      }
+    } catch (e) {}
+    if (state.kakaoStatus === "error") { if (cb) cb(false); return; }
+    if (cb) kakaoCallbacks.push(cb);
+    if (state.kakaoStatus === "loading") return;
+
+    state.kakaoStatus = "loading";
+    var finished = false;
+    function done(ok) {
+      if (finished) return;
+      finished = true;
+      state.kakaoStatus = ok ? "ready" : "error";
+      if (ok && (state.mapMode === "osm" || state.mapMode === "map")) state.mapMode = "kakao_road";
+      var list = kakaoCallbacks.slice();
+      kakaoCallbacks = [];
+      for (var i = 0; i < list.length; i++) { try { list[i](ok); } catch (e) {} }
+      syncModeUI();
+      if (!ok) showToast("⚠️ 카카오맵 연결 실패: 키/도메인 확인 후 다시 시도해 주세요.");
+    }
+
+    var timer = setTimeout(function() { done(false); }, 7000);
+    try {
+      var s = document.createElement("script");
+      s.type = "text/javascript";
+      s.async = true;
+      s.src = "https://dapi.kakao.com/v2/maps/sdk.js?appkey=" + encodeURIComponent(key) + "&autoload=false";
+      s.onload = function() {
+        try {
+          if (window.kakao && window.kakao.maps && typeof window.kakao.maps.load === "function") {
+            window.kakao.maps.load(function() {
+              clearTimeout(timer);
+              try { done(!!(window.kakao && window.kakao.maps && window.kakao.maps.Map)); }
+              catch (err2) { done(false); }
+            });
+          } else { clearTimeout(timer); done(false); }
+        } catch (err) { clearTimeout(timer); done(false); }
+      };
+      s.onerror = function() { clearTimeout(timer); done(false); };
+      document.head.appendChild(s);
+    } catch (e) { clearTimeout(timer); done(false); }
+  }
+
+  function isKakaoActiveMode() {
+    try {
+      return state.kakaoStatus === "ready" && (state.mapMode === "kakao_road" || state.mapMode === "kakao_hybrid") && !!(window.kakao && window.kakao.maps && window.kakao.maps.Map);
+    } catch (e) { return false; }
+  }
+
+  /* Plans & Missions */
+  function getSlotCount(plan) {
+    var base = Math.max(1, parseInt(plan && plan.targetCount, 10) || 1);
+    var maxDone = 0;
+    var maxKey = base;
+    if (plan && plan.missions) {
+      var ks = Object.keys(plan.missions);
+      for (var i = 0; i < ks.length; i++) {
+        var n = parseInt(ks[i], 10);
+        if (!isNaN(n) && n >= 1) {
+          if (n > maxKey) maxKey = n;
+          if (plan.missions[ks[i]] && plan.missions[ks[i]].outcome && n > maxDone) maxDone = n;
+        }
+      }
+    }
+    return Math.max(base, maxKey, maxDone + 1);
+  }
+  function ensureNextSlot(plan) {
+    if (!plan) return false;
+    if (!plan.missions || typeof plan.missions !== "object") plan.missions = {};
+    if (!Array.isArray(plan.trackPoints)) plan.trackPoints = [];
+    var base = Math.max(1, parseInt(plan.targetCount, 10) || 1);
+    var slots = getSlotCount(plan);
+    var hasPending = false;
+    for (var i = 1; i <= slots; i++) {
+      var m = plan.missions[String(i)];
+      if (!m || !m.outcome) { hasPending = true; break; }
+    }
+    var nextIdx = hasPending ? slots : slots + 1;
+    if (nextIdx > base && !plan.missions[String(nextIdx)]) {
+      plan.missions[String(nextIdx)] = { outcome: null, createdAt: Date.now() };
+      return true;
+    }
+    return false;
+  }
+  function loadPlans() {
+    var raw = lsGet(STORAGE_KEY);
+    if (!raw) {
+      for (var i = 0; i < LEGACY_KEYS.length; i++) {
+        raw = lsGet(LEGACY_KEYS[i]);
+        if (raw) break;
+      }
+    }
+    if (!raw) return [];
+    try {
+      var parsed = JSON.parse(raw);
+      var arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.plans) ? parsed.plans : []);
+      for (var j = 0; j < arr.length; j++) ensureNextSlot(arr[j]);
+      return arr;
+    } catch (e) { return []; }
+  }
+  function savePlans() {
+    try { lsSet(STORAGE_KEY, JSON.stringify(state.plans)); }
+    catch (e) { showToast("⚠️ 저장 공간 오류: 백업을 권장합니다."); }
+  }
+  function getPlanById(id) {
+    for (var i = 0; i < state.plans.length; i++) {
+      if (state.plans[i].id === id) return state.plans[i];
+    }
+    return null;
+  }
+  function getActivePlan() { return getPlanById(state.activePlanId); }
+
+  function loadMapMode() {
+    var m = lsGet(MAP_MODE_KEY);
+    if (m === "kakao_road" || m === "kakao_hybrid" || m === "osm" || m === "grid") return m;
+    return "osm";
+  }
+  function setMapMode(m) {
+    state.mapMode = m;
+    lsSet(MAP_MODE_KEY, m);
+    syncModeUI();
+    scheduleRedraw();
+  }
+  function cycleMapMode() {
+    if (state.kakaoStatus === "ready") {
+      if (state.mapMode === "kakao_road") setMapMode("kakao_hybrid");
+      else if (state.mapMode === "kakao_hybrid") setMapMode("grid");
+      else setMapMode("kakao_road");
+    } else {
+      setMapMode(state.mapMode === "grid" ? "osm" : "grid");
+    }
+  }
+  function getModeLabel() {
+    if (state.kakaoStatus === "ready") {
+      if (state.mapMode === "kakao_road") return "일반";
+      if (state.mapMode === "kakao_hybrid") return "위성";
+      return "격자";
+    }
+    return state.mapMode === "grid" ? "격자" : "일반";
+  }
+  function syncModeUI() {
+    var lbl = getModeLabel();
+    var cBadge = $("compact-map-badge");
+    if (cBadge) {
+      cBadge.textContent = (isKakaoActiveMode() ? "카카오 " : "") + lbl;
+      cBadge.className = "badge " + (isKakaoActiveMode() ? "b-kakao" : "");
+    }
+    var cMode = $("btn-compact-mode"); if (cMode) cMode.textContent = lbl;
+    var fMode = $("btn-fs-mode"); if (fMode) fMode.textContent = lbl;
+    var cTrk = $("btn-compact-track"); if (cTrk) cTrk.classList.toggle("btn-active-emerald", state.trackCfg.showTrack);
+    var cMis = $("btn-compact-mission-line"); if (cMis) cMis.classList.toggle("btn-active", state.trackCfg.showMissionRoute);
+    var fTrk = $("btn-fs-track"); if (fTrk) fTrk.classList.toggle("btn-active-emerald", state.trackCfg.showTrack);
+    var fRoute = $("btn-fs-route"); if (fRoute) fRoute.classList.toggle("btn-active", state.trackCfg.showMissionRoute);
+    var fDist = $("btn-fs-dist"); if (fDist) fDist.classList.toggle("btn-active", state.trackCfg.showDist);
+  }
+
+  /* Distance & Track Math */
+  function distMeters(a, b) {
+    var R = 6371000;
+    var dLat = (b.lat - a.lat) * Math.PI / 180;
+    var dLng = (b.lng - a.lng) * Math.PI / 180;
+    var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) *
+            Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return Math.round(R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s)));
+  }
+  function bearingDeg(a, b) {
+    var y = Math.sin((b.lng - a.lng) * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180);
+    var x = Math.cos(a.lat * Math.PI / 180) * Math.sin(b.lat * Math.PI / 180) -
+            Math.sin(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.cos((b.lng - a.lng) * Math.PI / 180);
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+  function calcTrackDistanceM(trackPoints) {
+    if (!Array.isArray(trackPoints) || trackPoints.length < 2) return 0;
+    var sum = 0;
+    for (var i = 1; i < trackPoints.length; i++) {
+      var prev = trackPoints[i - 1], cur = trackPoints[i];
+      if (!prev || !cur) continue;
+      if (prev.kind === "pause" || cur.kind === "resume") continue;
+      var d = distMeters(prev, cur);
+      if (d <= 5000) sum += d;
+    }
+    return sum;
+  }
+  function splitTrackSegments(trackPoints) {
+    var segs = [], curSeg = [];
+    if (!Array.isArray(trackPoints)) return segs;
+    for (var i = 0; i < trackPoints.length; i++) {
+      var pt = trackPoints[i];
+      if (!pt || typeof pt.lat !== "number" || typeof pt.lng !== "number") continue;
+      if (curSeg.length > 0) {
+        var prev = curSeg[curSeg.length - 1];
+        var gap = distMeters(prev, pt);
+        var isBreak = (prev.kind === "pause" && pt.kind === "resume") || pt.kind === "resume" || gap >= 300;
+        if (isBreak) { segs.push(curSeg); curSeg = [pt]; continue; }
+      }
+      curSeg.push(pt);
+    }
+    if (curSeg.length > 0) segs.push(curSeg);
+    return segs;
+  }
+
+  /* Wake Lock */
+  function requestWakeLock() {
+    if (!state.trackCfg.keepScreenOn && !state.pocketOpen) return;
+    try {
+      if (navigator.wakeLock && typeof navigator.wakeLock.request === "function" && !tracker.wakeLock) {
+        var p = navigator.wakeLock.request("screen");
+        if (p && typeof p.then === "function") {
+          p.then(function(sentinel) {
+            tracker.wakeLock = sentinel;
+            try {
+              sentinel.addEventListener("release", function() { tracker.wakeLock = null; updatePocketUI(); });
+            } catch (e1) {}
+            updatePocketUI();
+          }, function() { updatePocketUI(); });
+        }
+      }
+    } catch (e) {}
+  }
+  function releaseWakeLock() {
+    try {
+      if (tracker.wakeLock && typeof tracker.wakeLock.release === "function") {
+        var p = tracker.wakeLock.release();
+        if (p && typeof p.then === "function") p.then(function() {}, function() {});
+      }
+    } catch (e) {}
+    tracker.wakeLock = null;
+    updatePocketUI();
+  }
+
+  /* GPS Tracking Engine */
+  function pushTrackPoint(plan, loc, kind, force) {
+    if (!plan || !loc || typeof loc.lat !== "number" || typeof loc.lng !== "number") return false;
+    if (!Array.isArray(plan.trackPoints)) plan.trackPoints = [];
+    var acc = (typeof loc.acc === "number" && !isNaN(loc.acc)) ? Math.round(loc.acc) : null;
+    var isEndpoint = (kind === "start" || kind === "resume" || kind === "pause" || kind === "stop");
+    var last = plan.trackPoints.length ? plan.trackPoints[plan.trackPoints.length - 1] : null;
+    var nowTs = loc.ts || Date.now();
+    var gapSec = (last && last.ts) ? (nowTs - last.ts) / 1000 : 0;
+
+    if (kind !== "test" && kind !== "mission" && acc !== null) {
+      if (isEndpoint) {
+        if (plan.trackPoints.length > 0 && acc > 120) return false;
+      } else {
+        var maxAcc = (gapSec >= 60) ? 100 : 60;
+        if (acc > maxAcc) return false;
+      }
+    }
+    if (last && !force) {
+      var d = distMeters(last, loc);
+      if (kind === "auto") {
+        if (d > 5000) return false;
+        if (d > 3000 && acc !== null && acc > 40) return false;
+        if (d < state.trackCfg.minMoveM) return false;
+      } else if (isEndpoint) {
+        if (d < 1) return false;
+      } else if (kind === "mission") {
+        if (d < 2) return false;
+      }
+    }
+
+    plan.trackPoints.push({
+      lat: Number(loc.lat.toFixed(7)),
+      lng: Number(loc.lng.toFixed(7)),
+      ts: nowTs,
+      acc: acc,
+      kind: kind
+    });
+    if (kind === "auto" || kind === "start" || kind === "resume") tracker.lastAutoTs = nowTs;
+    savePlans();
+    updateTrackStatusUI();
+    updatePocketUI();
+    scheduleRedraw();
+    return true;
+  }
+
+  function fetchCurrentPos(cb) {
+    try {
+      if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== "function") {
+        tracker.lastError = "GPS 미지원";
+        updateTrackStatusUI();
+        if (cb) cb(null);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          var loc = { lat: pos.coords.latitude, lng: pos.coords.longitude, ts: Date.now(), acc: pos.coords.accuracy };
+          tracker.lastLivePos = loc;
+          state.myLoc = { lat: loc.lat, lng: loc.lng };
+          tracker.lastError = "";
+          if (cb) cb(loc);
+        },
+        function(err) {
+          tracker.lastError = (err && err.code === 1) ? "위치 권한 거부됨" : "GPS 신호 대기 중";
+          updateTrackStatusUI();
+          if (cb) cb(null);
+        },
+        { enableHighAccuracy: true, timeout: 7000, maximumAge: 3000 }
+      );
+    } catch (e) {
+      tracker.lastError = "GPS 오류";
+      updateTrackStatusUI();
+      if (cb) cb(null);
+    }
+  }
+
+  function startWatchPosition() {
+    stopWatchPosition();
+    try {
+      if (!navigator.geolocation || typeof navigator.geolocation.watchPosition !== "function") return;
+      tracker.watchId = navigator.geolocation.watchPosition(
+        function(pos) {
+          var now = Date.now();
+          var loc = { lat: pos.coords.latitude, lng: pos.coords.longitude, ts: now, acc: pos.coords.accuracy };
+          tracker.lastLivePos = loc;
+          state.myLoc = { lat: loc.lat, lng: loc.lng };
+          tracker.lastError = "";
+          if (tracker.planId && state.trackCfg.enabled) {
+            var p = getPlanById(tracker.planId);
+            if (p && p.timer && p.timer.status === "running") {
+              var minGap = Math.max(4000, state.trackCfg.intervalSec * 1000 - 1500);
+              if ((now - tracker.lastAutoTs) >= minGap) {
+                pushTrackPoint(p, loc, "auto", false);
+              }
+            }
+          }
+          updateTrackStatusUI();
+          updatePocketUI();
+        },
+        function(err) {
+          tracker.lastError = (err && err.code === 1) ? "위치 권한 거부됨" : "GPS 수신 지연";
+          updateTrackStatusUI();
+          updatePocketUI();
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 3000 }
+      );
+    } catch (e) {}
+  }
+
+  function stopWatchPosition() {
+    if (tracker.watchId !== null) {
+      try { navigator.geolocation.clearWatch(tracker.watchId); } catch (e) {}
+      tracker.watchId = null;
+    }
+  }
+  function restartTrackInterval() {
+    if (tracker.intervalId !== null) { clearInterval(tracker.intervalId); tracker.intervalId = null; }
+    if (!tracker.planId || !state.trackCfg.enabled) return;
+    tracker.intervalId = setInterval(function() { checkPeriodicTrack("auto"); }, Math.max(5, state.trackCfg.intervalSec) * 1000);
+  }
+  function checkPeriodicTrack(kind) {
+    if (!state.trackCfg.enabled || !tracker.planId) return;
+    var plan = getPlanById(tracker.planId);
+    if (!plan || !plan.timer || plan.timer.status !== "running") { stopTrackingEngine(); return; }
+    var now = Date.now();
+    var minGap = Math.max(4000, state.trackCfg.intervalSec * 1000 - 1500);
+    if ((now - tracker.lastAutoTs) < minGap) return;
+    var maxAge = Math.max(8000, state.trackCfg.intervalSec * 800);
+    if (tracker.lastLivePos && (now - tracker.lastLivePos.ts) <= maxAge) {
+      pushTrackPoint(plan, tracker.lastLivePos, kind || "auto", false);
+    } else {
+      fetchCurrentPos(function(loc) { if (loc) pushTrackPoint(plan, loc, kind || "auto", false); });
+    }
+  }
+  function startTrackingEngine(plan, kind) {
+    if (!plan) return;
+    tracker.planId = plan.id;
+    if (state.trackCfg.enabled) {
+      startWatchPosition();
+      restartTrackInterval();
+      if (state.trackCfg.keepScreenOn || state.pocketOpen) requestWakeLock();
+      fetchCurrentPos(function(loc) { if (loc) pushTrackPoint(plan, loc, kind || "start", kind === "start"); });
+    }
+    updateTrackStatusUI();
+    updatePocketUI();
+  }
+  function stopTrackingEngine() {
+    if (tracker.intervalId !== null) { clearInterval(tracker.intervalId); tracker.intervalId = null; }
+    stopWatchPosition();
+    if (!state.pocketOpen && !state.trackCfg.keepScreenOn) releaseWakeLock();
+    tracker.planId = null;
+    updateTrackStatusUI();
+    updatePocketUI();
+  }
+  function onAppResume() {
+    var now = Date.now();
+    if (now - tracker.lastResumeAt < 3000) return;
+    tracker.lastResumeAt = now;
+    if (tracker.planId) {
+      var p = getPlanById(tracker.planId);
+      if (p && p.timer && p.timer.status === "running" && state.trackCfg.enabled) {
+        if (state.trackCfg.keepScreenOn || state.pocketOpen) requestWakeLock();
+        stopWatchPosition();
+        startWatchPosition();
+        restartTrackInterval();
+        fetchCurrentPos(function(loc) {
+          if (loc) pushTrackPoint(p, loc, "auto", false);
+        });
+      }
+    } else if (state.pocketOpen) {
+      requestWakeLock();
+    }
+    updatePocketUI();
+  }
+
+  function addTestMovePoint(plan) {
+    if (!plan) return;
+    if (!Array.isArray(plan.trackPoints)) plan.trackPoints = [];
+    var base = null;
+    if (plan.trackPoints.length > 0) base = plan.trackPoints[plan.trackPoints.length - 1];
+    else {
+      var mpts = getPlanPoints(plan);
+      base = mpts.length > 0 ? mpts[mpts.length - 1] : (state.myLoc || { lat: DEF_LAT, lng: DEF_LNG });
+    }
+    var distM = 20 + Math.random() * 20;
+    var angle = Math.random() * Math.PI * 2;
+    var dLat = (distM * Math.cos(angle)) / 111320;
+    var dLng = (distM * Math.sin(angle)) / (111320 * Math.cos(base.lat * Math.PI / 180));
+    var newPt = { lat: base.lat + dLat, lng: base.lng + dLng, ts: Date.now(), acc: 8, kind: "test" };
+    pushTrackPoint(plan, newPt, "test", true);
+    state.myLoc = { lat: newPt.lat, lng: newPt.lng };
+    showToast("🧪 테스트 이동 +" + Math.round(distM) + "m 기록됨 (총 " + plan.trackPoints.length + "점)");
+  }
+
+  /* OLED Black Pocket Mode */
+  function shiftPocketContent() {
+    var el = $("pocket-content");
+    if (!el || !state.pocketOpen) return;
+    var dx = Math.round((Math.random() * 14) - 7);
+    var dy = Math.round((Math.random() * 14) - 7);
+    el.style.transform = "translate(" + dx + "px, " + dy + "px)";
+  }
+  function updatePocketUI() {
+    if (!state.pocketOpen) return;
+    var clk = $("pocket-clock");
+    if (clk) clk.textContent = formatClockSec(Date.now());
+    var plan = getActivePlan();
+    var pts = (plan && Array.isArray(plan.trackPoints)) ? plan.trackPoints : [];
+    var distM = calcTrackDistanceM(pts);
+    var t = plan ? ensureTimer(plan) : { status: "idle" };
+    var sec = plan ? getTimerSeconds(plan) : { totalSec: 0, segSec: 0 };
+
+    var dot = $("pocket-dot"), stText = $("pocket-status-text");
+    if (dot && stText) {
+      if (plan && t.status === "running" && state.trackCfg.enabled) {
+        dot.className = "pocket-dot"; stText.textContent = "경로 기록 중";
+      } else if (plan && t.status === "paused") {
+        dot.className = "pocket-dot paused"; stText.textContent = "일시정지";
+      } else {
+        dot.className = "pocket-dot idle"; stText.textContent = "대기 중 — 먼저 실험 시작";
+      }
+    }
+    var mEl = $("pocket-metrics"); if (mEl) mEl.textContent = pts.length + "점 · " + fmtDist(distM);
+    var totEl = $("pocket-total-time"); if (totEl) totEl.textContent = formatMMSS(sec.totalSec);
+    var segEl = $("pocket-seg-time"); if (segEl) segEl.textContent = formatMMSS(sec.segSec);
+
+    var gpsEl = $("pocket-gps-info");
+    if (gpsEl) {
+      if (tracker.lastLivePos) {
+        var accStr = typeof tracker.lastLivePos.acc === "number" ? (" (±" + Math.round(tracker.lastLivePos.acc) + "m)") : "";
+        gpsEl.textContent = "최근 GPS " + formatClockSec(tracker.lastLivePos.ts) + accStr;
+      } else if (tracker.lastError) {
+        gpsEl.textContent = tracker.lastError;
+      } else {
+        gpsEl.textContent = "GPS 수신 대기 중";
+      }
+    }
+    var wlEl = $("pocket-wakelock-info");
+    if (wlEl) wlEl.textContent = tracker.wakeLock ? "화면유지 활성" : "자동 잠금 주의: 화면 꺼짐 시간 늘리기 권장";
+  }
+  function openPocketMode() {
+    state.pocketOpen = true;
+    var sl = $("pocket-unlock-slider"); if (sl) sl.value = "0";
+    var ov = $("pocket-overlay"); if (ov) ov.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    requestWakeLock();
+    updatePocketUI();
+    shiftPocketContent();
+    if (pocketShiftTimer) clearInterval(pocketShiftTimer);
+    pocketShiftTimer = setInterval(shiftPocketContent, 60000);
+  }
+  function closePocketMode() {
+    state.pocketOpen = false;
+    var ov = $("pocket-overlay"); if (ov) ov.classList.add("hidden");
+    var sl = $("pocket-unlock-slider"); if (sl) sl.value = "0";
+    var cnt = $("pocket-content"); if (cnt) cnt.style.transform = "translate(0px, 0px)";
+    document.body.style.overflow = "";
+    if (pocketShiftTimer) { clearInterval(pocketShiftTimer); pocketShiftTimer = null; }
+    if (!state.trackCfg.keepScreenOn) releaseWakeLock();
+    render();
+    var p = getActivePlan();
+    if (p && p.timer && p.timer.status === "running" && state.trackCfg.enabled) {
+      fetchCurrentPos(function(loc) { if (loc) pushTrackPoint(p, loc, "auto", false); });
+    }
+  }
+
+  /* Timer */
+  function ensureTimer(plan) {
+    if (!plan.timer) plan.timer = { status: "idle", startedAt: null, segmentStart: null, accTotalSec: 0, accSegSec: 0 };
+    return plan.timer;
+  }
+  function getTimerSeconds(plan) {
+    var t = ensureTimer(plan), now = Date.now(), total = t.accTotalSec || 0, seg = t.accSegSec || 0;
+    if (t.status === "running") {
+      if (t.startedAt) total += Math.floor((now - t.startedAt) / 1000);
+      if (t.segmentStart) seg += Math.floor((now - t.segmentStart) / 1000);
+    }
+    return { totalSec: Math.max(0, total), segSec: Math.max(0, seg) };
+  }
+  function startTimer(plan) {
+    var t = ensureTimer(plan);
+    if (t.status === "running") return;
+    var isResume = (t.status === "paused");
+    var now = Date.now();
+    t.status = "running"; t.startedAt = now; t.segmentStart = now; savePlans();
+    startTrackingEngine(plan, isResume ? "resume" : "start");
+  }
+  function pauseTimer(plan) {
+    var t = ensureTimer(plan);
+    if (t.status !== "running") return;
+    var sec = getTimerSeconds(plan);
+    t.accTotalSec = sec.totalSec; t.accSegSec = sec.segSec;
+    t.startedAt = null; t.segmentStart = null; t.status = "paused"; savePlans();
+    if (state.trackCfg.enabled) {
+      if (tracker.lastLivePos) pushTrackPoint(plan, tracker.lastLivePos, "pause", false);
+      else fetchCurrentPos(function(loc) { if (loc) pushTrackPoint(plan, loc, "pause", false); });
+    }
+    stopTrackingEngine();
+  }
+  function stopTimer(plan) {
+    var t = ensureTimer(plan), sec = getTimerSeconds(plan);
+    t.accTotalSec = sec.totalSec; t.accSegSec = sec.segSec;
+    t.startedAt = null; t.segmentStart = null; t.status = "stopped"; savePlans();
+    if (state.trackCfg.enabled) {
+      if (tracker.lastLivePos) pushTrackPoint(plan, tracker.lastLivePos, "stop", false);
+      else fetchCurrentPos(function(loc) { if (loc) pushTrackPoint(plan, loc, "stop", false); });
+    }
+    stopTrackingEngine();
+  }
+  function resetSegmentTimer(plan) {
+    var t = ensureTimer(plan);
+    t.accSegSec = 0;
+    t.segmentStart = (t.status === "running") ? Date.now() : null;
+  }
+
+  function updateTrackStatusUI() {
+    var plan = getActivePlan();
+    if (!plan) return;
+    var pts = Array.isArray(plan.trackPoints) ? plan.trackPoints : [];
+    var distM = calcTrackDistanceM(pts);
+    var t = ensureTimer(plan);
+    var lastPt = pts.length ? pts[pts.length - 1] : null;
+    var lastTime = (lastPt && lastPt.ts) ? (" · 최근 " + formatClockSec(lastPt.ts)) : "";
+    var accTxt = (tracker.lastLivePos && typeof tracker.lastLivePos.acc === "number")
+      ? (" · GPS ±" + Math.round(tracker.lastLivePos.acc) + "m") : "";
+
+    var stateLbl = "대기 중";
+    if (!state.trackCfg.enabled) stateLbl = "⚪ 자동 기록 꺼짐";
+    else if (t.status === "running" && tracker.planId === plan.id) stateLbl = "🟢 경로 기록 중";
+    else if (t.status === "paused") stateLbl = "🟡 일시정지";
+    else if (t.status === "stopped") stateLbl = "⚫ 종료됨";
+
+    var box = $("track-status-box");
+    if (box) {
+      box.innerHTML = "<div>" + stateLbl + " · " + pts.length + "점 · " + fmtDist(distM) + lastTime + "</div>" +
+        '<div class="track-sub-note">간격 ' + state.trackCfg.intervalSec + "초 · 최소이동 " + state.trackCfg.minMoveM + "m" + accTxt +
+        (tracker.lastError ? (' · <span style="color:#fca5a5;">' + esc(tracker.lastError) + "</span>") : "") + "</div>";
+    }
+    var ms = $("compact-track-sum"); if (ms) ms.textContent = "🚶 이동 " + fmtDist(distM) + " (" + pts.length + "점)";
+    var fs = $("fs-track-summary"); if (fs) fs.textContent = "🚶 걸음 이동 " + fmtDist(distM) + " (" + pts.length + "점) · " + state.trackCfg.intervalSec + "초 간격";
+  }
+
+  /* Stats & Points */
+  function computeStats(plan) {
+    var oCnt = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, tCnt = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    var done = 0, nextNum = null, durSum = 0, durCnt = 0;
+    var target = Math.max(1, parseInt(plan.targetCount, 10) || 1);
+    var slots = getSlotCount(plan), missions = plan.missions || {};
+    for (var i = 1; i <= slots; i++) {
+      var m = missions[String(i)];
+      if (m && m.outcome && oCnt[m.outcome] !== undefined) {
+        oCnt[m.outcome]++;
+        tCnt[(m.targetType && tCnt[m.targetType] !== undefined) ? m.targetType : 1]++;
+        done++;
+        if (typeof m.elapsedSec === "number") { durSum += m.elapsedSec; durCnt++; }
+      } else if (nextNum === null) nextNum = i;
+    }
+    if (nextNum === null) nextNum = slots + 1;
+    return {
+      done: done, target: target, slots: slots, extra: Math.max(0, done - target),
+      pct: Math.min(100, Math.round((done / target) * 100)),
+      oCnt: oCnt, tCnt: tCnt, nextNum: nextNum,
+      avgSec: durCnt > 0 ? Math.round(durSum / durCnt) : null
+    };
+  }
+  function progressLabel(st) {
+    if (st.done < st.target) return "완료 " + st.done + " / 목표 " + st.target + "회 (" + st.pct + "%)";
+    if (st.done === st.target) return "완료 " + st.done + " / 목표 " + st.target + "회 (목표 달성! 🎉)";
+    return "완료 " + st.done + " / 목표 " + st.target + "회 (목표 초과 +" + st.extra + "회 🎉)";
+  }
+  function getPlanPoints(plan) {
+    var pts = [];
+    if (!plan || !plan.missions) return pts;
+    var slots = getSlotCount(plan);
+    for (var i = 1; i <= slots; i++) {
+      var m = plan.missions[String(i)];
+      if (m && m.outcome && m.location && typeof m.location.lat === "number") {
+        pts.push({ num: i, m: m, lat: m.location.lat, lng: m.location.lng });
+      }
+    }
+    return pts;
+  }
+  function getAllFitPoints(plan) {
+    var out = getPlanPoints(plan).map(function(p) { return { lat: p.lat, lng: p.lng }; });
+    if (state.trackCfg.showTrack && plan && Array.isArray(plan.trackPoints)) {
+      for (var i = 0; i < plan.trackPoints.length; i++) {
+        var tp = plan.trackPoints[i];
+        if (tp && typeof tp.lat === "number" && typeof tp.lng === "number") out.push({ lat: tp.lat, lng: tp.lng });
+      }
+    }
+    return out;
+  }
+
+  /* Kakao Maps Layer Helpers */
+  function clearKakaoBag(bag) {
+    try {
+      for (var i = 0; i < bag.polylines.length; i++) { try { bag.polylines[i].setMap(null); } catch (e1) {} }
+      bag.polylines = [];
+      for (var j = 0; j < bag.overlays.length; j++) { try { bag.overlays[j].setMap(null); } catch (e2) {} }
+      bag.overlays = [];
+      if (bag.myLocOverlay) { bag.myLocOverlay.setMap(null); bag.myLocOverlay = null; }
+    } catch (e) {}
+  }
+  function applyKakaoType(map) {
+    try {
+      if (map && window.kakao && window.kakao.maps) {
+        map.setMapTypeId(state.mapMode === "kakao_hybrid" ? window.kakao.maps.MapTypeId.HYBRID : window.kakao.maps.MapTypeId.ROADMAP);
+      }
+    } catch (e) {}
+  }
+  function fitKakaoBounds(map, pts) {
+    try {
+      if (!map || !window.kakao || !window.kakao.maps) return;
+      if (!pts.length) {
+        var ctr = state.myLoc ? new window.kakao.maps.LatLng(state.myLoc.lat, state.myLoc.lng) : new window.kakao.maps.LatLng(DEF_LAT, DEF_LNG);
+        map.setCenter(ctr); map.setLevel(4);
+      } else if (pts.length === 1) {
+        map.setCenter(new window.kakao.maps.LatLng(pts[0].lat, pts[0].lng)); map.setLevel(3);
+      } else {
+        var bounds = new window.kakao.maps.LatLngBounds();
+        for (var i = 0; i < pts.length; i++) bounds.extend(new window.kakao.maps.LatLng(pts[i].lat, pts[i].lng));
+        map.setBounds(bounds, 48, 48, 48, 48);
+      }
+    } catch (e) {}
+  }
+  function addKakaoTrackLayers(map, bag, plan, isCompact) {
+    var tpts = Array.isArray(plan.trackPoints) ? plan.trackPoints : [];
+    if (!state.trackCfg.showTrack || tpts.length === 0) return;
+    var segs = splitTrackSegments(tpts);
+    for (var si = 0; si < segs.length; si++) {
+      var seg = segs[si];
+      if (seg.length < 2) continue;
+      var path = [];
+      for (var pi = 0; pi < seg.length; pi++) path.push(new window.kakao.maps.LatLng(seg[pi].lat, seg[pi].lng));
+      var pl = new window.kakao.maps.Polyline({
+        path: path, strokeWeight: isCompact ? 4 : 5, strokeColor: "#10b981", strokeOpacity: 0.92, strokeStyle: "solid"
+      });
+      pl.setMap(map);
+      bag.polylines.push(pl);
+    }
+    var first = tpts[0];
+    var tStatus = ensureTimer(plan).status;
+    if (tpts.length === 1 && tStatus === "running" && tracker.planId === plan.id) {
+      var sn = document.createElement("div"); sn.className = "k-badge now"; sn.textContent = "출발·현재";
+      var snOv = new window.kakao.maps.CustomOverlay({ position: new window.kakao.maps.LatLng(first.lat, first.lng), content: sn, yAnchor: 1.5, zIndex: 14 });
+      snOv.setMap(map); bag.overlays.push(snOv);
+      return;
+    }
+    var sDiv = document.createElement("div"); sDiv.className = "k-badge start"; sDiv.textContent = "출발";
+    var sOv = new window.kakao.maps.CustomOverlay({ position: new window.kakao.maps.LatLng(first.lat, first.lng), content: sDiv, yAnchor: 1.5, zIndex: 12 });
+    sOv.setMap(map); bag.overlays.push(sOv);
+    if (tpts.length >= 2) {
+      var last = tpts[tpts.length - 1];
+      var eDiv = document.createElement("div");
+      if (tStatus === "running" && tracker.planId === plan.id) { eDiv.className = "k-badge now"; eDiv.textContent = "현재"; }
+      else if (tStatus === "paused") { eDiv.className = "k-badge paused"; eDiv.textContent = "일시정지"; }
+      else if (tStatus === "stopped") { eDiv.className = "k-badge stopped"; eDiv.textContent = "종료"; }
+      else { eDiv.className = "k-badge start"; eDiv.textContent = "최근"; }
+      var eOv = new window.kakao.maps.CustomOverlay({ position: new window.kakao.maps.LatLng(last.lat, last.lng), content: eDiv, yAnchor: 1.5, zIndex: 14 });
+      eOv.setMap(map); bag.overlays.push(eOv);
+    }
+  }
+
+  function renderCompactMap(plan) {
+    var kEl = $("compact-kakao-map"), cEl = $("compact-map-canvas");
+    if (!kEl || !cEl || !plan) return;
+    var pts = getPlanPoints(plan), fitPts = getAllFitPoints(plan);
+    if (isKakaoActiveMode()) {
+      kEl.classList.remove("hidden"); cEl.classList.add("hidden");
+      try {
+        if (!kCompact.map || kCompact.container !== kEl) {
+          kCompact.map = new window.kakao.maps.Map(kEl, {
+            center: new window.kakao.maps.LatLng(fitPts.length ? fitPts[0].lat : DEF_LAT, fitPts.length ? fitPts[0].lng : DEF_LNG),
+            level: 4, draggable: false, scrollwheel: false, disableDoubleClickZoom: true
+          });
+          kCompact.container = kEl;
+        }
+        applyKakaoType(kCompact.map); clearKakaoBag(kCompact);
+        addKakaoTrackLayers(kCompact.map, kCompact, plan, true);
+        if (state.trackCfg.showMissionRoute && pts.length > 1) {
+          var mpl = new window.kakao.maps.Polyline({
+            path: pts.map(function(p) { return new window.kakao.maps.LatLng(p.lat, p.lng); }),
+            strokeWeight: 3, strokeColor: "#2563eb", strokeOpacity: 0.9, strokeStyle: "shortdash"
+          });
+          mpl.setMap(kCompact.map); kCompact.polylines.push(mpl);
+        }
+        for (var i = 0; i < pts.length; i++) {
+          var p = pts[i], oc = OUTCOMES[p.m.outcome] || OUTCOMES[1];
+          var div = document.createElement("div"); div.className = "k-pin"; div.style.background = oc.color;
+          div.style.color = (p.m.outcome === 2 || p.m.outcome === 4 || p.m.outcome === 5) ? "#fff" : "#0f172a";
+          div.textContent = String(p.num);
+          var ov = new window.kakao.maps.CustomOverlay({ position: new window.kakao.maps.LatLng(p.lat, p.lng), content: div, yAnchor: 0.5, zIndex: 20 });
+          ov.setMap(kCompact.map); kCompact.overlays.push(ov);
+        }
+        setTimeout(function() { try { if (kCompact.map) { kCompact.map.relayout(); fitKakaoBounds(kCompact.map, fitPts); } } catch (e) {} }, 40);
+      } catch (e) {
+        kEl.classList.add("hidden"); cEl.classList.remove("hidden");
+        drawScene(cEl, plan, pts, { autoFit: true, pad: 30, defW: 320, defH: 205, showTrack: state.trackCfg.showTrack, showRoute: state.trackCfg.showMissionRoute });
+      }
+    } else {
+      kEl.classList.add("hidden"); cEl.classList.remove("hidden");
+      drawScene(cEl, plan, pts, { autoFit: true, pad: 30, defW: 320, defH: 205, showTrack: state.trackCfg.showTrack, showRoute: state.trackCfg.showMissionRoute });
+    }
+  }
+
+  function openFullscreenMap(focusNum) {
+    var plan = getActivePlan(); if (!plan) return;
+    var pts = getPlanPoints(plan);
+    state.fs.selNum = focusNum || (pts.length ? pts[pts.length - 1].num : null);
+    syncModeUI(); updateTrackStatusUI();
+    $("modal-fs-map").classList.remove("hidden");
+    setTimeout(function() {
+      if (isKakaoActiveMode() && kFs.map) { try { kFs.map.relayout(); } catch (e) {} }
+      fitFsMap(plan); updateFullscreenMap();
+    }, 60);
+  }
+  function fitFsMap(plan) {
+    var fitPts = getAllFitPoints(plan);
+    if (isKakaoActiveMode() && kFs.map) fitKakaoBounds(kFs.map, fitPts);
+    else {
+      var c = $("fs-map-canvas");
+      var r = (c && c.parentElement) ? c.parentElement.getBoundingClientRect() : { width: 360, height: 480 };
+      var f = calcFit(fitPts, r.width >= 20 ? r.width : 360, r.height >= 20 ? r.height : 480, 48);
+      state.fs.cLat = f.cLat; state.fs.cLng = f.cLng; state.fs.z = f.z;
+    }
+  }
+  function bindFsPinClick(el, num, lat, lng) {
+    el.addEventListener("click", function() {
+      state.fs.selNum = num;
+      updateFullscreenMap();
+      try { kFs.map.panTo(new window.kakao.maps.LatLng(lat, lng)); } catch (e) {}
+    });
+  }
+  function updateFullscreenMap() {
+    var plan = getActivePlan(); if (!plan) return;
+    var pts = getPlanPoints(plan);
+    var tpts = Array.isArray(plan.trackPoints) ? plan.trackPoints : [];
+    var kEl = $("fs-kakao-map"), cEl = $("fs-map-canvas");
+    $("fs-map-sub").textContent = "미션 " + pts.length + "개 · 이동 " + tpts.length + "점 · " + getModeLabel();
+    updateTrackStatusUI();
+
+    if (isKakaoActiveMode()) {
+      kEl.classList.remove("hidden"); cEl.classList.add("hidden");
+      try {
+        if (!kFs.map) {
+          var initPts = getAllFitPoints(plan);
+          kFs.map = new window.kakao.maps.Map(kEl, {
+            center: new window.kakao.maps.LatLng(initPts.length ? initPts[0].lat : DEF_LAT, initPts.length ? initPts[0].lng : DEF_LNG),
+            level: 4
+          });
+          setTimeout(function() { try { kFs.map.relayout(); fitKakaoBounds(kFs.map, initPts); } catch (e) {} }, 60);
+        }
+        applyKakaoType(kFs.map); clearKakaoBag(kFs);
+        addKakaoTrackLayers(kFs.map, kFs, plan, false);
+        if (state.trackCfg.showMissionRoute && pts.length > 1) {
+          var mpl = new window.kakao.maps.Polyline({
+            path: pts.map(function(p) { return new window.kakao.maps.LatLng(p.lat, p.lng); }),
+            strokeWeight: 3.5, strokeColor: "#2563eb", strokeOpacity: 0.9, strokeStyle: "shortdash"
+          });
+          mpl.setMap(kFs.map); kFs.polylines.push(mpl);
+          for (var i = 0; i < pts.length - 1; i++) {
+            var midLat = (pts[i].lat + pts[i + 1].lat) / 2;
+            var midLng = (pts[i].lng + pts[i + 1].lng) / 2;
+            var ang = bearingDeg(pts[i], pts[i + 1]);
+            var arrow = document.createElement("div"); arrow.className = "k-arrow";
+            arrow.style.transform = "rotate(" + ang.toFixed(1) + "deg)";
+            var aOv = new window.kakao.maps.CustomOverlay({ position: new window.kakao.maps.LatLng(midLat, midLng), content: arrow, yAnchor: 0.5, zIndex: 15 });
+            aOv.setMap(kFs.map); kFs.overlays.push(aOv);
+            var d = distMeters(pts[i], pts[i + 1]);
+            if (state.trackCfg.showDist && d >= 15) {
+              var db = document.createElement("div"); db.className = "k-dist"; db.textContent = fmtDist(d);
+              db.style.transform = "translate(0, -16px)";
+              var dOv = new window.kakao.maps.CustomOverlay({ position: new window.kakao.maps.LatLng(midLat, midLng), content: db, yAnchor: 0.5, zIndex: 16 });
+              dOv.setMap(kFs.map); kFs.overlays.push(dOv);
+            }
+          }
+        }
+        for (var pIdx = 0; pIdx < pts.length; pIdx++) {
+          var p = pts[pIdx], oc = OUTCOMES[p.m.outcome] || OUTCOMES[1], isSel = state.fs.selNum === p.num;
+          var pin = document.createElement("div"); pin.className = "k-pin" + (isSel ? " selected" : "");
+          pin.style.background = oc.color;
+          pin.style.color = (p.m.outcome === 2 || p.m.outcome === 4 || p.m.outcome === 5) ? "#fff" : "#0f172a";
+          pin.textContent = String(p.num);
+          bindFsPinClick(pin, p.num, p.lat, p.lng);
+          var ov = new window.kakao.maps.CustomOverlay({ position: new window.kakao.maps.LatLng(p.lat, p.lng), content: pin, yAnchor: 0.5, zIndex: isSel ? 35 : 25 });
+          ov.setMap(kFs.map); kFs.overlays.push(ov);
+        }
+        if (state.myLoc) {
+          var dot = document.createElement("div"); dot.className = "k-myloc";
+          kFs.myLocOverlay = new window.kakao.maps.CustomOverlay({ position: new window.kakao.maps.LatLng(state.myLoc.lat, state.myLoc.lng), content: dot, yAnchor: 0.5, zIndex: 22 });
+          kFs.myLocOverlay.setMap(kFs.map);
+        }
+      } catch (e) {
+        kEl.classList.add("hidden"); cEl.classList.remove("hidden");
+        drawScene(cEl, plan, pts, { cLat: state.fs.cLat, cLng: state.fs.cLng, z: state.fs.z, selNum: state.fs.selNum, showTrack: state.trackCfg.showTrack, showRoute: state.trackCfg.showMissionRoute, showDist: state.trackCfg.showDist, showMyLoc: true, defW: 360, defH: 480 });
+      }
+    } else {
+      kEl.classList.add("hidden"); cEl.classList.remove("hidden");
+      drawScene(cEl, plan, pts, { cLat: state.fs.cLat, cLng: state.fs.cLng, z: state.fs.z, selNum: state.fs.selNum, showTrack: state.trackCfg.showTrack, showRoute: state.trackCfg.showMissionRoute, showDist: state.trackCfg.showDist, showMyLoc: true, defW: 360, defH: 480 });
+    }
+
+    var sel = null;
+    for (var j = 0; j < pts.length; j++) { if (pts[j].num === state.fs.selNum) { sel = pts[j]; break; } }
+    if (sel) {
+      var oc2 = OUTCOMES[sel.m.outcome] || OUTCOMES[1];
+      var tg2 = TARGETS[sel.m.targetType] || TARGETS[1];
+      $("fs-selected-info").innerHTML = "<strong>#" + sel.num + "</strong> · " + tg2.short + " · <span style='color:" + oc2.color + ";'>" + oc2.short + "</span>" +
+        (sel.m.executedAt ? " · 🕒 " + formatClock(sel.m.executedAt) : "") +
+        (typeof sel.m.elapsedSec === "number" ? " (" + formatDurKo(sel.m.elapsedSec) + ")" : "") +
+        "<div style='font-size:12px; color:var(--muted); margin-top:2px;'>" + esc(sel.m.memo || "메모 없음") + "</div>";
+    } else {
+      $("fs-selected-info").textContent = pts.length ? "지도 위의 번호 핀을 터치해 상세 내용을 확인하세요." : "아직 위치가 기록된 미션이 없습니다.";
+    }
+  }
+
+  function renderMiniMap() {
+    var kEl = $("mini-kakao-map"), cEl = $("mini-map-canvas");
+    if (!kEl || !cEl) return;
+    var loc = state.pendingLoc || { lat: DEF_LAT, lng: DEF_LNG };
+    if (isKakaoActiveMode()) {
+      kEl.classList.remove("hidden"); cEl.classList.add("hidden");
+      try {
+        var pos = new window.kakao.maps.LatLng(loc.lat, loc.lng);
+        if (!kMini.map) {
+          kMini.map = new window.kakao.maps.Map(kEl, { center: pos, level: 3 });
+          kMini.marker = new window.kakao.maps.Marker({ position: pos, draggable: true, map: kMini.map });
+          window.kakao.maps.event.addListener(kMini.marker, "dragend", function() {
+            var p = kMini.marker.getPosition();
+            state.pendingLoc = { lat: p.getLat(), lng: p.getLng() };
+            $("gps-status").textContent = "📌 조정된 좌표: " + state.pendingLoc.lat.toFixed(5) + ", " + state.pendingLoc.lng.toFixed(5);
+          });
+          window.kakao.maps.event.addListener(kMini.map, "click", function(ev) {
+            var p = ev.latLng;
+            kMini.marker.setPosition(p);
+            state.pendingLoc = { lat: p.getLat(), lng: p.getLng() };
+            $("gps-status").textContent = "📌 조정된 좌표: " + state.pendingLoc.lat.toFixed(5) + ", " + state.pendingLoc.lng.toFixed(5);
+          });
+        } else { kMini.marker.setPosition(pos); kMini.map.setCenter(pos); }
+        applyKakaoType(kMini.map);
+        setTimeout(function() { try { kMini.map.relayout(); kMini.map.setCenter(pos); } catch (e) {} }, 60);
+      } catch (e) { kEl.classList.add("hidden"); cEl.classList.remove("hidden"); drawMiniCanvas(); }
+    } else { kEl.classList.add("hidden"); cEl.classList.remove("hidden"); drawMiniCanvas(); }
+  }
+
+  /* Fallback Canvas Web Mercator Engine */
+  function clampLat(lat) { return Math.max(-85.0511, Math.min(85.0511, lat)); }
+  function latLngToWorld(lat, lng, z) {
+    var sc = Math.pow(2, z) * TILE, s = Math.sin(clampLat(lat) * Math.PI / 180);
+    return { x: ((lng + 180) / 360) * sc, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * sc };
+  }
+  function worldToLatLng(wx, wy, z) {
+    var sc = Math.pow(2, z) * TILE, n = Math.PI - (2 * Math.PI * wy) / sc;
+    return { lat: clampLat((180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)))), lng: (wx / sc) * 360 - 180 };
+  }
+  function scheduleRedraw() {
+    if (rafRedraw) return;
+    rafRedraw = requestAnimationFrame(function() {
+      rafRedraw = null;
+      var p = getActivePlan();
+      if (state.view === "detail" && p) renderCompactMap(p);
+      var mm = $("modal-mission"); if (mm && !mm.classList.contains("hidden")) renderMiniMap();
+      var fm = $("modal-fs-map"); if (fm && !fm.classList.contains("hidden")) updateFullscreenMap();
+    });
+  }
+  function getTile(z, x, y) {
+    var key = z + "/" + x + "/" + y;
+    if (tileCache[key]) return tileCache[key];
+    var e = { img: new Image(), ok: false, fb: false };
+    e.img.onload = function() { e.ok = true; scheduleRedraw(); };
+    e.img.onerror = function() {
+      if (!e.fb) { e.fb = true; e.img.src = "https://a.basemaps.cartocdn.com/rastertiles/voyager/" + z + "/" + x + "/" + y + ".png"; }
+    };
+    e.img.src = "https://tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png";
+    tileCache[key] = e; tileOrder.push(key);
+    while (tileOrder.length > MAX_CACHE) delete tileCache[tileOrder.shift()];
+    return e;
+  }
+  function prepCanvas(canvas, defW, defH) {
+    var r = (canvas && canvas.parentElement) ? canvas.parentElement.getBoundingClientRect() : { width: 0, height: 0 };
+    var w = r.width >= 20 ? Math.floor(r.width) : defW;
+    var h = r.height >= 20 ? Math.floor(r.height) : defH;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h };
+  }
+  function drawGrid(ctx, w, h) {
+    ctx.fillStyle = "#0b1220"; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(51,65,85,0.45)"; ctx.lineWidth = 1;
+    for (var x = 0; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (var y = 0; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  }
+  function drawOsmBg(ctx, w, h, cLat, cLng, z) {
+    drawGrid(ctx, w, h);
+    if (state.mapMode === "grid") return false;
+    var tz = Math.max(12, Math.min(19, Math.round(z))), maxI = Math.pow(2, tz);
+    var cw = latLngToWorld(cLat, cLng, tz), drawn = 0;
+    var x0 = Math.floor((cw.x - w / 2) / TILE), x1 = Math.floor((cw.x + w / 2) / TILE);
+    var y0 = Math.max(0, Math.floor((cw.y - h / 2) / TILE)), y1 = Math.min(maxI - 1, Math.floor((cw.y + h / 2) / TILE));
+    for (var ty = y0; ty <= y1; ty++) {
+      for (var tx = x0; tx <= x1; tx++) {
+        var wx = ((tx % maxI) + maxI) % maxI, t = getTile(tz, wx, ty);
+        if (t.ok && t.img.complete && t.img.naturalWidth > 0) {
+          try { ctx.drawImage(t.img, Math.floor(w / 2 + tx * TILE - cw.x), Math.floor(h / 2 + ty * TILE - cw.y), TILE, TILE); drawn++; } catch (e) {}
+        }
+      }
+    }
+    if (drawn > 0) {
+      ctx.fillStyle = "rgba(15,23,42,0.72)"; ctx.fillRect(w - 48, h - 17, 44, 14);
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "9px sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText("© OSM", w - 6, h - 10);
+      return true;
+    }
+    return false;
+  }
+  function calcFit(pts, w, h, pad) {
+    if (!pts.length) return { cLat: DEF_LAT, cLng: DEF_LNG, z: 16 };
+    if (pts.length === 1) return { cLat: pts[0].lat, cLng: pts[0].lng, z: 16 };
+    var mnLat = pts[0].lat, mxLat = pts[0].lat, mnLng = pts[0].lng, mxLng = pts[0].lng;
+    for (var i = 0; i < pts.length; i++) {
+      var p = pts[i];
+      if (p.lat < mnLat) mnLat = p.lat; if (p.lat > mxLat) mxLat = p.lat;
+      if (p.lng < mnLng) mnLng = p.lng; if (p.lng > mxLng) mxLng = p.lng;
+    }
+    for (var z = 19; z >= 12; z--) {
+      var a = latLngToWorld(mxLat, mnLng, z), b = latLngToWorld(mnLat, mxLng, z);
+      if (Math.abs(b.x - a.x) <= Math.max(60, w - pad * 2) && Math.abs(b.y - a.y) <= Math.max(60, h - pad * 2)) {
+        var ctr = worldToLatLng((a.x + b.x) / 2, (a.y + b.y) / 2, z);
+        return { cLat: ctr.lat, cLng: ctr.lng, z: z };
+      }
+    }
+    return { cLat: (mnLat + mxLat) / 2, cLng: (mnLng + mxLng) / 2, z: 12 };
+  }
+  function hitCircleRect(cx, cy, r, rx, ry, rw, rh) {
+    var nx = Math.max(rx, Math.min(cx, rx + rw)), ny = Math.max(ry, Math.min(cy, ry + rh));
+    return (cx - nx) * (cx - nx) + (cy - ny) * (cy - ny) < r * r;
+  }
+  function overlapRect(a, b) {
+    return !(a.x + a.w + 3 <= b.x || b.x + b.w + 3 <= a.x || a.y + a.h + 3 <= b.y || b.y + b.h + 3 <= a.y);
+  }
+  function drawCanvasPill(ctx, x, y, text, bg, fg) {
+    ctx.font = "bold 9px sans-serif";
+    var tw = ctx.measureText(text).width + 10, th = 15, rx = x - tw / 2, ry = y - th - 10;
+    ctx.fillStyle = bg; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2;
+    ctx.fillRect(rx, ry, tw, th); ctx.strokeRect(rx, ry, tw, th);
+    ctx.fillStyle = fg; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(text, x, ry + th / 2 + 0.5);
+  }
+  function drawScene(canvas, plan, pts, opts) {
+    if (!canvas) return;
+    var s = prepCanvas(canvas, opts.defW || 320, opts.defH || 205), ctx = s.ctx, w = s.w, h = s.h;
+    var tpts = (plan && Array.isArray(plan.trackPoints)) ? plan.trackPoints : [];
+    var fitPts = getAllFitPoints(plan);
+    var cLat = opts.cLat, cLng = opts.cLng, z = opts.z;
+    if (opts.autoFit) { var f = calcFit(fitPts, w, h, opts.pad || 32); cLat = f.cLat; cLng = f.cLng; z = f.z; }
+    var hasTiles = drawOsmBg(ctx, w, h, cLat, cLng, z);
+    if (!pts.length && (!opts.showTrack || !tpts.length)) {
+      ctx.fillStyle = "rgba(15,23,42,0.78)"; ctx.fillRect(w / 2 - 96, h / 2 - 14, 192, 28);
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("기록된 GPS 위치가 없습니다.", w / 2, h / 2); canvas._spts = []; return;
+    }
+    var cw = latLngToWorld(cLat, cLng, z);
+    if (opts.showTrack && tpts.length > 0) {
+      var segs = splitTrackSegments(tpts);
+      for (var si = 0; si < segs.length; si++) {
+        var seg = segs[si]; if (seg.length < 2) continue;
+        ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.setLineDash([]);
+        ctx.strokeStyle = "rgba(6,78,59,0.85)"; ctx.lineWidth = 7.5; ctx.beginPath();
+        for (var j1 = 0; j1 < seg.length; j1++) {
+          var wp1 = latLngToWorld(seg[j1].lat, seg[j1].lng, z);
+          if (j1 === 0) ctx.moveTo(w / 2 + (wp1.x - cw.x), h / 2 + (wp1.y - cw.y));
+          else ctx.lineTo(w / 2 + (wp1.x - cw.x), h / 2 + (wp1.y - cw.y));
+        }
+        ctx.stroke();
+        ctx.strokeStyle = "#10b981"; ctx.lineWidth = 4.5; ctx.beginPath();
+        for (var j2 = 0; j2 < seg.length; j2++) {
+          var wp2 = latLngToWorld(seg[j2].lat, seg[j2].lng, z);
+          if (j2 === 0) ctx.moveTo(w / 2 + (wp2.x - cw.x), h / 2 + (wp2.y - cw.y));
+          else ctx.lineTo(w / 2 + (wp2.x - cw.x), h / 2 + (wp2.y - cw.y));
+        }
+        ctx.stroke();
+      }
+      var fwp = latLngToWorld(tpts[0].lat, tpts[0].lng, z);
+      var ts = ensureTimer(plan).status;
+      if (tpts.length === 1 && ts === "running" && tracker.planId === plan.id) {
+        drawCanvasPill(ctx, w / 2 + (fwp.x - cw.x), h / 2 + (fwp.y - cw.y), "출발·현재", "#0284c7", "#fff");
+      } else {
+        drawCanvasPill(ctx, w / 2 + (fwp.x - cw.x), h / 2 + (fwp.y - cw.y), "출발", "#047857", "#fff");
+        if (tpts.length >= 2) {
+          var ltp = tpts[tpts.length - 1], lwp = latLngToWorld(ltp.lat, ltp.lng, z);
+          var eLbl = (ts === "running" && tracker.planId === plan.id) ? "현재" : ts === "paused" ? "일시정지" : ts === "stopped" ? "종료" : "최근";
+          var eBg = (eLbl === "현재") ? "#0284c7" : (eLbl === "일시정지") ? "#d97706" : "#475569";
+          drawCanvasPill(ctx, w / 2 + (lwp.x - cw.x), h / 2 + (lwp.y - cw.y), eLbl, eBg, "#fff");
+        }
+      }
+    }
+    var spts = [];
+    for (var pi = 0; pi < pts.length; pi++) {
+      var pt = pts[pi], wp = latLngToWorld(pt.lat, pt.lng, z), sel = opts.selNum === pt.num;
+      spts.push({ num: pt.num, m: pt.m, x: w / 2 + (wp.x - cw.x), y: h / 2 + (wp.y - cw.y), r: sel ? 15 : 12, sel: sel });
+    }
+    canvas._spts = spts;
+    if (opts.showRoute !== false) {
+      var col = hasTiles ? "#2563eb" : "#38bdf8";
+      for (var i = 0; i < spts.length - 1; i++) {
+        var a = spts[i], b = spts[i + 1];
+        ctx.strokeStyle = "rgba(15,23,42,0.85)"; ctx.lineWidth = 4.5; ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+        var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, ang = Math.atan2(b.y - a.y, b.x - a.x);
+        ctx.fillStyle = col; ctx.beginPath();
+        ctx.moveTo(mx + Math.cos(ang) * 7, my + Math.sin(ang) * 7);
+        ctx.lineTo(mx + Math.cos(ang + 2.4) * 6, my + Math.sin(ang + 2.4) * 6);
+        ctx.lineTo(mx + Math.cos(ang - 2.4) * 6, my + Math.sin(ang - 2.4) * 6);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    for (var qi = 0; qi < spts.length; qi++) {
+      var sp = spts[qi], oc = OUTCOMES[sp.m.outcome] || OUTCOMES[1];
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); ctx.fillStyle = oc.color; ctx.fill();
+      ctx.lineWidth = sp.sel ? 3 : 2; ctx.strokeStyle = sp.sel ? "#fde047" : "#ffffff"; ctx.stroke();
+      ctx.fillStyle = (sp.m.outcome === 2 || sp.m.outcome === 4 || sp.m.outcome === 5) ? "#ffffff" : "#0f172a";
+      ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(sp.num), sp.x, sp.y + 0.5);
+    }
+    if (state.myLoc && opts.showMyLoc) {
+      var mw = latLngToWorld(state.myLoc.lat, state.myLoc.lng, z);
+      var bx = w / 2 + (mw.x - cw.x), by = h / 2 + (mw.y - cw.y);
+      ctx.fillStyle = "rgba(59,130,246,0.28)"; ctx.beginPath(); ctx.arc(bx, by, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#3b82f6"; ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+    }
+    if (opts.showDist && opts.showRoute !== false) {
+      var placed = []; ctx.font = "bold 10px sans-serif";
+      for (var k = 0; k < spts.length - 1; k++) {
+        var pa = spts[k], pb = spts[k + 1], dx = pb.x - pa.x, dy = pb.y - pa.y;
+        var len = Math.sqrt(dx * dx + dy * dy);
+        if (len < 22) continue;
+        var dm = distMeters(pts[k], pts[k + 1]);
+        if (dm < 15) continue;
+        var lbl = fmtDist(dm), bw = ctx.measureText(lbl).width + 10, bh = 16;
+        var mx2 = (pa.x + pb.x) / 2, my2 = (pa.y + pb.y) / 2, nx = -dy / len, ny = dx / len, tx = dx / len, ty = dy / len;
+        var tries = [[nx*18,ny*18],[-nx*18,-ny*18],[nx*30,ny*30],[-nx*30,-ny*30],[nx*18+tx*18,ny*18+ty*18],[nx*18-tx*18,ny*18-ty*18]];
+        var pick = null;
+        for (var ti = 0; ti < tries.length; ti++) {
+          var c = { x: mx2 + tries[ti][0] - bw / 2, y: my2 + tries[ti][1] - bh / 2, w: bw, h: bh }, bad = false;
+          for (var ci = 0; ci < spts.length; ci++) if (hitCircleRect(spts[ci].x, spts[ci].y, spts[ci].r + 6, c.x, c.y, c.w, c.h)) { bad = true; break; }
+          if (!bad) for (var ri = 0; ri < placed.length; ri++) if (overlapRect(c, placed[ri])) { bad = true; break; }
+          if (!bad) { pick = c; break; }
+        }
+        if (!pick) pick = { x: mx2 + nx * 22 - bw / 2, y: my2 + ny * 22 - bh / 2, w: bw, h: bh };
+        placed.push(pick);
+        ctx.fillStyle = "rgba(15,23,42,0.92)"; ctx.fillRect(pick.x, pick.y, pick.w, pick.h);
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1; ctx.strokeRect(pick.x, pick.y, pick.w, pick.h);
+        ctx.fillStyle = "#f0f9ff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(lbl, pick.x + pick.w / 2, pick.y + pick.h / 2 + 0.5);
+      }
+    }
+  }
+  function drawMiniCanvas() {
+    var c = $("mini-map-canvas"); if (!c) return;
+    var loc = state.pendingLoc || { lat: DEF_LAT, lng: DEF_LNG }, s = prepCanvas(c, 320, 165);
+    drawOsmBg(s.ctx, s.w, s.h, loc.lat, loc.lng, 17);
+    s.ctx.fillStyle = "#3b82f6"; s.ctx.beginPath(); s.ctx.arc(s.w / 2, s.h / 2, 9, 0, Math.PI * 2); s.ctx.fill();
+    s.ctx.strokeStyle = "#fff"; s.ctx.lineWidth = 2.5; s.ctx.stroke();
+    s.ctx.fillStyle = "rgba(15,23,42,0.78)"; s.ctx.fillRect(6, 6, 184, 18);
+    s.ctx.fillStyle = "#e2e8f0"; s.ctx.font = "10px sans-serif"; s.ctx.textAlign = "left"; s.ctx.textBaseline = "middle";
+    s.ctx.fillText("지도 터치로 핀 위치를 미세 조정하세요", 12, 15);
+  }
+
+  /* Render Views */
+  function render() {
+    var homeEl = $("view-home"), detailEl = $("view-detail"), backBtn = $("btn-back"), delBtn = $("btn-delete-plan");
+    var plan = getActivePlan();
+    if (state.view === "home" || !plan) {
+      state.view = "home";
+      homeEl.classList.remove("hidden"); detailEl.classList.add("hidden");
+      backBtn.classList.add("hidden"); delBtn.classList.add("hidden");
+      $("header-title").textContent = "🧪 사회실험 트래커";
+      $("header-sub").textContent = "길거리 사회실험 계획 · 실행 · 기록";
+      renderHome();
+    } else {
+      ensureNextSlot(plan);
+      var st = computeStats(plan);
+      homeEl.classList.add("hidden"); detailEl.classList.remove("hidden");
+      backBtn.classList.remove("hidden"); delBtn.classList.remove("hidden");
+      $("header-title").textContent = formatDateKo(plan.date);
+      $("header-sub").textContent = progressLabel(st) + (plan.note ? " · " + plan.note : "");
+      renderDetail(plan, st);
+      syncModeUI();
+      updateTrackStatusUI();
+      try { requestAnimationFrame(function() { renderCompactMap(plan); }); } catch (e) { renderCompactMap(plan); }
+    }
+  }
+  function renderHome() {
+    var totalDone = 0, successDone = 0;
+    for (var i = 0; i < state.plans.length; i++) {
+      var s = computeStats(state.plans[i]);
+      totalDone += s.done; successDone += (s.oCnt[4] + s.oCnt[5]);
+    }
+    var rate = totalDone > 0 ? Math.round((successDone / totalDone) * 100) : 0;
+    var html = '<div class="card"><div class="summary-grid">' +
+      '<div class="stat-box"><div class="stat-val">' + state.plans.length + '</div><div class="stat-lbl">전체 계획</div></div>' +
+      '<div class="stat-box"><div class="stat-val">' + totalDone + '회</div><div class="stat-lbl">누적 실행</div></div>' +
+      '<div class="stat-box"><div class="stat-val green">' + rate + '%</div><div class="stat-lbl">연락처·데이트율</div></div>' +
+      '</div><div style="margin-top:12px;"><button type="button" id="btn-open-new-plan" class="btn-primary">+ 새 계획 만들기</button></div></div>';
+    if (!state.plans.length) {
+      html += '<div class="card" style="text-align:center; padding:32px 16px; color:var(--muted);">' +
+        '<div style="font-size:32px; margin-bottom:8px;">🚶‍♂️</div>' +
+        '<div style="font-weight:700; color:var(--text); margin-bottom:4px;">아직 생성된 사회실험 계획이 없습니다</div>' +
+        '<div style="font-size:13px;">위 버튼을 눌러 날짜와 목표 횟수를 정해보세요!</div></div>';
+    } else {
+      for (var pi = 0; pi < state.plans.length; pi++) {
+        var p = state.plans[pi], sp = computeStats(p), doneAll = sp.done >= sp.target;
+        var tpts = Array.isArray(p.trackPoints) ? p.trackPoints : [];
+        var distM = calcTrackDistanceM(tpts);
+        html += '<div class="plan-item" data-plan-id="' + esc(p.id) + '"><div class="plan-top"><div>' +
+          '<div class="plan-date">' + esc(formatDateKo(p.date)) + '</div>' +
+          (p.note ? '<div class="plan-note">📍 ' + esc(p.note) + '</div>' : '') +
+          '<div style="font-size:12px; color:#93c5fd; margin-top:3px;">' + progressLabel(sp) + '</div></div>' +
+          '<span class="badge">' + (p.timer && p.timer.status === "running" ? "🟢 진행중" : "입장 →") + '</span></div>' +
+          '<div class="progress-bg"><div class="progress-bar' + (doneAll ? " done" : "") + '" style="width:' + sp.pct + '%"></div></div><div class="badges">';
+        if (tpts.length > 0) html += '<span class="badge b-track">🚶 ' + fmtDist(distM) + ' (' + tpts.length + '점)</span>';
+        if (sp.extra > 0) html += '<span class="badge b-bonus">추가 +' + sp.extra + '</span>';
+        for (var oid = 1; oid <= 5; oid++) if (sp.oCnt[oid] > 0) html += '<span class="badge ' + OUTCOMES[oid].badge + '">' + OUTCOMES[oid].short + ' ' + sp.oCnt[oid] + '</span>';
+        html += '</div></div>';
+      }
+    }
+    $("view-home").innerHTML = html;
+  }
+  function renderDetail(plan, st) {
+    var t = ensureTimer(plan), sec = getTimerSeconds(plan), isExtra = st.nextNum > st.target, timerBtns = "";
+    var tpts = Array.isArray(plan.trackPoints) ? plan.trackPoints : [];
+    var distM = calcTrackDistanceM(tpts);
+    if (t.status === "running") {
+      timerBtns = '<button type="button" id="btn-timer-pause" class="btn-ghost">⏸ 일시정지</button><button type="button" id="btn-timer-stop" class="btn-ghost" style="color:#fca5a5;">⏹ 실험 종료</button>';
+    } else if (t.status === "paused") {
+      timerBtns = '<button type="button" id="btn-timer-start" class="btn-primary">▶ 재개</button><button type="button" id="btn-timer-stop" class="btn-ghost" style="color:#fca5a5;">⏹ 실험 종료</button>';
+    } else {
+      timerBtns = '<button type="button" id="btn-timer-start" class="btn-primary">▶ 실험 시작</button>';
+    }
+    var intVals = [10, 15, 30, 60], intervals = "";
+    for (var ii = 0; ii < intVals.length; ii++) {
+      var v = intVals[ii];
+      intervals += '<button type="button" class="int-btn' + (state.trackCfg.intervalSec === v ? " active" : "") + '" data-interval="' + v + '">' + v + '초</button>';
+    }
+    var html = '<div class="card">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+        '<span style="font-size:13px; font-weight:700;">⏱ 실험 타이머</span>' +
+        '<span class="badge">' + (t.status === "running" ? "● 진행 중" : t.status === "paused" ? "⏸ 일시정지" : t.status === "stopped" ? "종료됨" : "대기 중") + '</span>' +
+      '</div>' +
+      '<div class="timer-grid">' +
+        '<div class="timer-cell"><div id="live-seg-time" class="timer-num">' + formatMMSS(sec.segSec) + '</div><div class="stat-lbl">현재 미션 경과</div></div>' +
+        '<div class="timer-cell"><div id="live-tot-time" class="timer-num" style="color:#a78bfa;">' + formatMMSS(sec.totalSec) + '</div><div class="stat-lbl">총 경과 시간</div></div>' +
+      '</div>' +
+      '<div class="timer-controls">' + timerBtns + '</div>' +
+      '<div class="track-panel">' +
+        '<div style="font-size:12px; font-weight:700; color:#6ee7b7; margin-bottom:6px;">🚶 이동경로 자동 기록</div>' +
+        '<div id="track-status-box" class="track-status-line">대기 중 · ' + tpts.length + '점 · ' + fmtDist(distM) + '</div>' +
+        '<div class="track-row">' + intervals + '</div>' +
+        '<div class="track-row">' +
+          '<button type="button" id="btn-track-toggle" class="btn-ghost btn-sm ' + (state.trackCfg.enabled ? "btn-active-emerald" : "") + '" style="flex:1;">' + (state.trackCfg.enabled ? "기록 ON" : "기록 OFF") + '</button>' +
+          '<button type="button" id="btn-wakelock-toggle" class="btn-ghost btn-sm ' + (state.trackCfg.keepScreenOn ? "btn-active" : "") + '" style="flex:1;">' + (state.trackCfg.keepScreenOn ? "화면유지 ON" : "화면유지") + '</button>' +
+          '<button type="button" id="btn-test-move" class="btn-ghost btn-sm" style="flex:1.15;">🧪 테스트 이동</button>' +
+          '<button type="button" id="btn-clear-track" class="btn-ghost btn-sm" style="color:#fca5a5;">경로 지우기</button>' +
+        '</div>' +
+        '<button type="button" id="btn-pocket-mode" class="btn-pocket">🕶 주머니 절전 (화면 블랙 · 경로 유지)</button>' +
+        '<div class="track-tip">※ 모바일 브라우저는 전원 버튼으로 화면을 끄면 GPS가 멈출 수 있습니다. 걸을 때는 주머니 절전을 사용하세요.</div>' +
+      '</div></div>';
+
+    html += '<div style="margin-bottom:14px;"><button type="button" id="btn-run-next" class="' + (isExtra ? "btn-success" : "btn-primary") + '" data-num="' + st.nextNum + '">' +
+      (isExtra ? ("▶ " + st.nextNum + "번째 추가 미션 바로 실행 (추가 +" + (st.nextNum - st.target) + ")") : ("▶ " + st.nextNum + "번째 미션 바로 실행")) + '</button></div>';
+
+    html += '<div class="card">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; gap:5px; flex-wrap:wrap;">' +
+        '<div style="display:flex; align-items:center; gap:6px;"><span style="font-size:13px; font-weight:700;">🗺️ 실행 위치 지도</span><span id="compact-map-badge" class="badge">' + getModeLabel() + '</span></div>' +
+        '<div style="display:flex; gap:5px;">' +
+          '<button type="button" id="btn-compact-mode" class="btn-ghost btn-sm">' + getModeLabel() + '</button>' +
+          '<button type="button" id="btn-compact-key" class="btn-ghost btn-sm">🔑 키</button>' +
+          '<button type="button" id="btn-open-fs-map" class="btn-ghost btn-sm">🔍 크게 보기</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="map-wrap" id="compact-map-box">' +
+        '<div id="compact-kakao-map" class="map-layer hidden"></div>' +
+        '<canvas id="compact-map-canvas" class="map-layer"></canvas>' +
+      '</div>' +
+      '<div class="map-summary-bar">' +
+        '<span id="compact-track-sum" style="color:#6ee7b7; font-weight:700;">🚶 이동 ' + fmtDist(distM) + ' (' + tpts.length + '점)</span>' +
+        '<div style="display:flex; gap:5px;">' +
+          '<button type="button" id="btn-compact-track" class="btn-ghost btn-sm ' + (state.trackCfg.showTrack ? "btn-active-emerald" : "") + '">걸음경로</button>' +
+          '<button type="button" id="btn-compact-mission-line" class="btn-ghost btn-sm ' + (state.trackCfg.showMissionRoute ? "btn-active" : "") + '">미션선</button>' +
+        '</div>' +
+      '</div></div>';
+
+    html += '<div class="card"><div class="tab-row">' +
+      '<button type="button" class="tab-btn' + (state.statTab === "outcome" ? " active" : "") + '" data-tab="outcome">결과 유형별 통계</button>' +
+      '<button type="button" class="tab-btn' + (state.statTab === "target" ? " active" : "") + '" data-tab="target">대상유형별 통계</button></div>';
+    var denom = Math.max(1, st.done);
+    if (state.statTab === "outcome") {
+      for (var oid = 1; oid <= 5; oid++) {
+        var c = st.oCnt[oid], p = Math.round((c / denom) * 100);
+        html += '<div class="bar-row"><div class="bar-lbl"><span>' + OUTCOMES[oid].label + '</span><span>' + c + '회 (' + p + '%)</span></div><div class="bar-track"><div class="bar-fill" style="width:' + p + '%; background:' + OUTCOMES[oid].color + ';"></div></div></div>';
+      }
+    } else {
+      for (var tid = 1; tid <= 5; tid++) {
+        var tc = st.tCnt[tid], tp = Math.round((tc / denom) * 100);
+        html += '<div class="bar-row"><div class="bar-lbl"><span>' + TARGETS[tid].label + '</span><span>' + tc + '회 (' + tp + '%)</span></div><div class="bar-track"><div class="bar-fill" style="width:' + tp + '%; background:#3b82f6;"></div></div></div>';
+      }
+    }
+    html += '<div style="font-size:12px; color:var(--muted); margin-top:8px; text-align:right;">평균 소요시간: ' + (st.avgSec !== null ? formatDurKo(st.avgSec) : "-") + '</div></div>' +
+      '<div style="font-size:13px; font-weight:700; color:var(--muted); margin:10px 2px;">미션 목록 (1 ~ ' + st.slots + ' · 목표 ' + st.target + '회)</div>';
+    var missions = plan.missions || {};
+    for (var n = 1; n <= st.slots; n++) {
+      var m = missions[String(n)], isBonus = n > st.target, bonusIdx = n - st.target;
+      if (m && m.outcome && OUTCOMES[m.outcome]) {
+        var oc = OUTCOMES[m.outcome], tg = TARGETS[m.targetType] || TARGETS[1];
+        html += '<div class="mission-item" data-mission-num="' + n + '"><div class="m-num">#' + n + '</div><div class="m-body"><div class="badges">' +
+          (isBonus ? '<span class="badge b-bonus">추가 +' + bonusIdx + '</span>' : '') +
+          '<span class="badge b-target">' + tg.short + '</span><span class="badge ' + oc.badge + '">' + oc.short + '</span>' +
+          (m.executedAt ? '<span class="badge">🕒 ' + formatClock(m.executedAt) + '</span>' : '') +
+          (typeof m.elapsedSec === "number" ? '<span class="badge">⏱ ' + formatDurKo(m.elapsedSec) + '</span>' : '') +
+          (m.location ? '<span class="badge">📍</span>' : '') + '</div>' +
+          '<div class="m-memo' + (m.memo ? "" : " empty") + '">' + (m.memo ? esc(m.memo) : "메모 없음 (터치해서 수정)") + '</div></div></div>';
+      } else {
+        html += '<div class="mission-item pending" data-mission-num="' + n + '"><div class="m-num">#' + n + '</div><div class="m-body"><div class="badges">' +
+          (isBonus ? '<span class="badge b-bonus">추가 +' + bonusIdx + '</span>' : '') +
+          '<span style="font-size:13px; color:var(--muted);">' + (isBonus ? "추가 미실행" : "미실행") + '</span></div></div>' +
+          '<span class="badge" style="background:var(--primary); color:#fff;">실행</span></div>';
+      }
+    }
+    $("view-detail").innerHTML = html;
+  }
+
+  /* Modals */
+  function openKakaoModal() {
+    $("input-kakao-key").value = getKakaoKey();
+    var orig = "(로컬 파일 / 미리보기 환경)";
+    try { if (window.location && window.location.origin) orig = window.location.origin; } catch (e) {}
+    $("kakao-origin-text").textContent = orig;
+    var box = $("kakao-status-box");
+    if (state.kakaoStatus === "ready") box.innerHTML = "✅ <strong>카카오맵 연결됨</strong> (실제 도로/위성 지도 사용 중)";
+    else if (state.kakaoStatus === "loading") box.innerHTML = "⏳ <strong>카카오맵 SDK 연결 중...</strong>";
+    else if (state.kakaoStatus === "error") box.innerHTML = "⚠️ <strong>연결 실패</strong> (키 또는 JavaScript SDK 도메인 등록을 확인해 주세요.)";
+    else box.innerHTML = "ℹ️ <strong>키 미입력</strong> (기본 격자·OSM 지도 표시 중)";
+    $("modal-kakao").classList.remove("hidden");
+  }
+  function openMissionModal(num) {
+    var plan = getActivePlan(); if (!plan) return;
+    state.editingNum = num;
+    var existing = (plan.missions && plan.missions[String(num)]) || null;
+    var base = Math.max(1, parseInt(plan.targetCount, 10) || 1);
+    $("mission-modal-title").textContent = "미션 #" + num + (num > base ? " (추가 +" + (num - base) + ")" : "") + " 기록";
+    state.selTarget = (existing && existing.targetType) ? existing.targetType : 1;
+    state.selOutcome = (existing && existing.outcome) ? existing.outcome : 2;
+    $("input-mission-memo").value = (existing && existing.memo) ? existing.memo : "";
+    $("btn-reset-mission").classList.toggle("hidden", !(existing && existing.outcome));
+    var sec = getTimerSeconds(plan);
+    state.pendingTime = {
+      executedAt: (existing && existing.executedAt) ? existing.executedAt : Date.now(),
+      elapsedSec: (existing && typeof existing.elapsedSec === "number") ? existing.elapsedSec : sec.segSec
+    };
+    $("mission-time-info").textContent = "🕒 실행 시각 " + formatClock(state.pendingTime.executedAt) + " · ⏱ 소요시간 " + formatDurKo(state.pendingTime.elapsedSec);
+    renderMissionSelectors();
+    $("modal-mission").classList.remove("hidden");
+    if (existing && existing.location) {
+      state.pendingLoc = { lat: existing.location.lat, lng: existing.location.lng };
+      $("gps-status").textContent = "저장된 좌표: " + state.pendingLoc.lat.toFixed(5) + ", " + state.pendingLoc.lng.toFixed(5);
+      setTimeout(renderMiniMap, 40);
+    } else captureGps(false);
+  }
+  function renderMissionSelectors() {
+    var th = "", oh = "";
+    for (var i = 1; i <= 5; i++) th += '<button type="button" class="chip-btn' + (state.selTarget === i ? " selected" : "") + '" data-sel-target="' + i + '">' + TARGETS[i].label + '</button>';
+    for (var j = 1; j <= 5; j++) oh += '<button type="button" class="outcome-btn' + (state.selOutcome === j ? " selected" : "") + '" data-sel-outcome="' + j + '"><span>' + OUTCOMES[j].label + '</span><span style="width:10px; height:10px; border-radius:99px; background:' + OUTCOMES[j].color + ';"></span></button>';
+    $("target-chips").innerHTML = th; $("outcome-list").innerHTML = oh;
+  }
+  function captureGps(isTest) {
+    if (isTest) {
+      var bLat = state.pendingLoc ? state.pendingLoc.lat : DEF_LAT;
+      var bLng = state.pendingLoc ? state.pendingLoc.lng : DEF_LNG;
+      state.pendingLoc = { lat: bLat + (Math.random() - 0.5) * 0.0022, lng: bLng + (Math.random() - 0.5) * 0.0022 };
+      $("gps-status").textContent = "🧪 테스트 좌표: " + state.pendingLoc.lat.toFixed(5) + ", " + state.pendingLoc.lng.toFixed(5);
+      renderMiniMap(); return;
+    }
+    $("gps-status").textContent = "GPS 위치 탐색 중...";
+    fetchCurrentPos(function(loc) {
+      if (loc) {
+        state.pendingLoc = { lat: loc.lat, lng: loc.lng };
+        $("gps-status").textContent = "📍 GPS 연결됨: " + loc.lat.toFixed(5) + ", " + loc.lng.toFixed(5) + (typeof loc.acc === "number" ? " (±" + Math.round(loc.acc) + "m)" : "");
+      } else {
+        if (!state.pendingLoc) state.pendingLoc = { lat: DEF_LAT, lng: DEF_LNG };
+        $("gps-status").textContent = "⚠️ GPS 권한 없음 (지도 터치 또는 테스트 위치 사용)";
+      }
+      renderMiniMap();
+    });
+  }
+  function saveMission() {
+    var plan = getActivePlan(); if (!plan || !state.editingNum) return;
+    if (!plan.missions) plan.missions = {};
+    var num = state.editingNum;
+    var wasDone = !!(plan.missions[String(num)] && plan.missions[String(num)].outcome);
+    var mLoc = state.pendingLoc ? { lat: state.pendingLoc.lat, lng: state.pendingLoc.lng } : null;
+    plan.missions[String(num)] = {
+      targetType: state.selTarget, outcome: state.selOutcome, memo: $("input-mission-memo").value.trim(),
+      executedAt: state.pendingTime ? state.pendingTime.executedAt : Date.now(),
+      elapsedSec: state.pendingTime ? state.pendingTime.elapsedSec : 0,
+      location: mLoc
+    };
+    if (mLoc && tracker.planId === plan.id && state.trackCfg.enabled) {
+      pushTrackPoint(plan, { lat: mLoc.lat, lng: mLoc.lng, ts: Date.now(), acc: 10 }, "mission", false);
+    }
+    if (!wasDone) resetSegmentTimer(plan);
+    var base = Math.max(1, parseInt(plan.targetCount, 10) || 1);
+    var auto = ensureNextSlot(plan), nxt = computeStats(plan).nextNum;
+    savePlans(); $("modal-mission").classList.add("hidden"); render();
+    showToast(auto && num >= base ? "🎉 미션 #" + num + " 완료! #" + nxt + "번 추가 미션이 자동 생성되었습니다." : "✅ 미션 #" + num + " 기록 완료!");
+  }
+  function parseVoiceCommand(rawText) {
+    var text = (rawText || "").trim();
+    if (!text) { showToast("입력된 내용이 없습니다."); return; }
+    if (text.indexOf("계획") !== -1 && (text.indexOf("만들") !== -1 || text.indexOf("생성") !== -1)) {
+      var dateStr = text.indexOf("내일") !== -1 ? offsetDate(1) : offsetDate(0);
+      var cntMatch = text.match(/(\d+)\s*(회|번|개)/);
+      var cnt = cntMatch ? Math.max(1, parseInt(cntMatch[1], 10)) : 20;
+      var newPlan = { id: "plan_" + Date.now(), date: dateStr, targetCount: cnt, note: "", missions: {}, trackPoints: [], timer: { status: "idle", startedAt: null, segmentStart: null, accTotalSec: 0, accSegSec: 0 } };
+      ensureNextSlot(newPlan); state.plans.unshift(newPlan); state.activePlanId = newPlan.id; state.view = "detail";
+      savePlans(); $("modal-voice").classList.add("hidden"); render();
+      showToast("✅ " + formatDateKo(dateStr) + " " + cnt + "회 계획이 생성되었습니다!"); return;
+    }
+    var plan = getActivePlan() || state.plans[0];
+    if (plan && text.indexOf("시작") !== -1 && text.length < 15) {
+      state.activePlanId = plan.id; state.view = "detail"; startTimer(plan);
+      $("modal-voice").classList.add("hidden"); render(); showToast("⏱ 실험 타이머 & 이동경로 추적을 시작했습니다!"); return;
+    }
+    if (plan && (text.indexOf("종료") !== -1 || text.indexOf("끝") !== -1) && text.length < 15) {
+      state.activePlanId = plan.id; state.view = "detail"; stopTimer(plan);
+      $("modal-voice").classList.add("hidden"); render(); showToast("⏹ 실험을 종료하고 이동경로를 저장했습니다."); return;
+    }
+    if (!plan) {
+      plan = { id: "plan_" + Date.now(), date: offsetDate(0), targetCount: 10, note: "자동 생성 계획", missions: {}, trackPoints: [], timer: { status: "idle", startedAt: null, segmentStart: null, accTotalSec: 0, accSegSec: 0 } };
+      state.plans.unshift(plan);
+    }
+    ensureNextSlot(plan); var num = computeStats(plan).nextNum;
+    var tType = 1;
+    if (/5명|다섯\s*명|여러\s*명|단체/.test(text)) tType = 5;
+    else if (/4명|네\s*명/.test(text)) tType = 4;
+    else if (/3명|세\s*명/.test(text)) tType = 3;
+    else if (/2명|두\s*명|둘이/.test(text)) tType = 2;
+    var oType = 2;
+    if (/데이트/.test(text)) oType = 5;
+    else if (/연락처|번호|인스타|카톡/.test(text)) oType = 4;
+    else if (/대화/.test(text)) oType = 3;
+    else if (/무반응|쌩|대답\s*없/.test(text)) oType = 1;
+    var sec = getTimerSeconds(plan);
+    var vLoc = tracker.lastLivePos ? { lat: tracker.lastLivePos.lat, lng: tracker.lastLivePos.lng } : (state.pendingLoc || null);
+    if (!plan.missions) plan.missions = {};
+    plan.missions[String(num)] = { targetType: tType, outcome: oType, memo: text, executedAt: Date.now(), elapsedSec: sec.segSec, location: vLoc };
+    if (vLoc && tracker.planId === plan.id && state.trackCfg.enabled) {
+      pushTrackPoint(plan, { lat: vLoc.lat, lng: vLoc.lng, ts: Date.now(), acc: 10 }, "mission", false);
+    }
+    resetSegmentTimer(plan); ensureNextSlot(plan); savePlans(); state.activePlanId = plan.id; state.view = "detail";
+    $("modal-voice").classList.add("hidden"); render();
+    showToast("🎤 미션 #" + num + " 자동 기록: " + TARGETS[tType].short + " · " + OUTCOMES[oType].short);
+  }
+
+  /* Event Bindings */
+  function bindEvents() {
+    $("btn-back").addEventListener("click", function() { state.view = "home"; render(); });
+    $("btn-open-kakao").addEventListener("click", openKakaoModal);
+    $("btn-fs-kakao-key").addEventListener("click", openKakaoModal);
+    $("btn-save-kakao-key").addEventListener("click", function() {
+      var val = $("input-kakao-key").value.trim();
+      if (!val) { showToast("JavaScript 키를 입력해 주세요."); return; }
+      if (/^\d+$/.test(val)) { showToast("⚠️ 앱 ID가 아닌 영문+숫자 JavaScript 키를 입력해 주세요."); return; }
+      saveKakaoKey(val); lsSet(MAP_MODE_KEY, "kakao_road");
+      showToast("✅ 키 저장됨! 카카오맵을 연결하기 위해 새로고침합니다.");
+      setTimeout(function() { try { window.location.reload(); } catch (e) {} }, 220);
+    });
+    $("btn-delete-kakao-key").addEventListener("click", function() {
+      clearKakaoKey(); lsSet(MAP_MODE_KEY, "osm");
+      showToast("🗑️ 저장된 카카오 키를 삭제했습니다. 새로고침합니다.");
+      setTimeout(function() { try { window.location.reload(); } catch (e) {} }, 220);
+    });
+    $("btn-confirm-yes").addEventListener("click", function() {
+      $("modal-confirm").classList.add("hidden");
+      if (typeof state.confirmCb === "function") { var fn = state.confirmCb; state.confirmCb = null; fn(); }
+    });
+    $("btn-delete-plan").addEventListener("click", function() {
+      var plan = getActivePlan(); if (!plan) return;
+      openConfirm("🗑️ 계획 삭제 확인", formatDateKo(plan.date) + " 계획과 모든 기록·이동경로를 삭제할까요?", "삭제하기", function() {
+        if (tracker.planId === plan.id) stopTrackingEngine();
+        state.plans = state.plans.filter(function(p) { return p.id !== plan.id; });
+        state.activePlanId = null; state.view = "home"; savePlans(); render();
+        showToast("🗑️ 계획이 삭제되었습니다.");
+      });
+    });
+
+    $("view-home").addEventListener("click", function(e) {
+      if (e.target.closest("#btn-open-new-plan")) {
+        $("input-plan-date").value = offsetDate(0);
+        $("input-plan-count").value = "10";
+        $("input-plan-note").value = "";
+        $("modal-plan").classList.remove("hidden"); return;
+      }
+      var item = e.target.closest(".plan-item");
+      if (item) { state.activePlanId = item.getAttribute("data-plan-id"); state.view = "detail"; render(); }
+    });
+    $("btn-date-today").addEventListener("click", function() { $("input-plan-date").value = offsetDate(0); });
+    $("btn-date-tomorrow").addEventListener("click", function() { $("input-plan-date").value = offsetDate(1); });
+    var presets = document.querySelectorAll(".count-preset");
+    for (var pi = 0; pi < presets.length; pi++) {
+      presets[pi].addEventListener("click", function() { $("input-plan-count").value = this.getAttribute("data-cnt"); });
+    }
+    $("btn-save-plan").addEventListener("click", function() {
+      var p = { id: "plan_" + Date.now(), date: $("input-plan-date").value || offsetDate(0), targetCount: Math.max(1, parseInt($("input-plan-count").value, 10) || 10), note: $("input-plan-note").value.trim(), missions: {}, trackPoints: [], timer: { status: "idle", startedAt: null, segmentStart: null, accTotalSec: 0, accSegSec: 0 } };
+      ensureNextSlot(p); state.plans.unshift(p); state.activePlanId = p.id; state.view = "detail";
+      savePlans(); $("modal-plan").classList.add("hidden"); render(); showToast("✅ 새 계획이 생성되었습니다!");
+    });
+
+    $("view-detail").addEventListener("click", function(e) {
+      var plan = getActivePlan(); if (!plan) return;
+      if (e.target.closest("#btn-timer-start")) { startTimer(plan); render(); return; }
+      if (e.target.closest("#btn-timer-pause")) { pauseTimer(plan); render(); return; }
+      if (e.target.closest("#btn-timer-stop")) { stopTimer(plan); render(); return; }
+      var intBtn = e.target.closest("[data-interval]");
+      if (intBtn) {
+        state.trackCfg.intervalSec = parseInt(intBtn.getAttribute("data-interval"), 10) || 15;
+        saveTrackCfg(); if (tracker.planId === plan.id) restartTrackInterval(); render();
+        showToast("⏱ 경로 기록 간격: " + state.trackCfg.intervalSec + "초"); return;
+      }
+      if (e.target.closest("#btn-track-toggle")) {
+        state.trackCfg.enabled = !state.trackCfg.enabled; saveTrackCfg();
+        if (state.trackCfg.enabled && ensureTimer(plan).status === "running") startTrackingEngine(plan, "resume");
+        else if (!state.trackCfg.enabled && tracker.planId === plan.id) stopTrackingEngine();
+        render(); showToast(state.trackCfg.enabled ? "🟢 이동경로 자동 기록 ON" : "⚪ 이동경로 자동 기록 OFF"); return;
+      }
+      if (e.target.closest("#btn-wakelock-toggle")) {
+        state.trackCfg.keepScreenOn = !state.trackCfg.keepScreenOn; saveTrackCfg();
+        if (state.trackCfg.keepScreenOn) requestWakeLock(); else if (!state.pocketOpen) releaseWakeLock();
+        render(); showToast(state.trackCfg.keepScreenOn ? "📱 화면 유지 요청됨" : "화면 유지 해제됨"); return;
+      }
+      if (e.target.closest("#btn-pocket-mode")) { openPocketMode(); return; }
+      if (e.target.closest("#btn-test-move")) { addTestMovePoint(plan); return; }
+      if (e.target.closest("#btn-clear-track")) {
+        var cnt = Array.isArray(plan.trackPoints) ? plan.trackPoints.length : 0;
+        if (!cnt) { showToast("지울 이동경로가 없습니다."); return; }
+        openConfirm("경로 지우기", "이동경로 " + cnt + "점을 모두 삭제할까요? (미션 기록은 유지됩니다)", "경로 삭제", function() {
+          plan.trackPoints = []; savePlans(); updateTrackStatusUI(); scheduleRedraw(); showToast("🧹 이동경로가 초기화되었습니다.");
+        });
+        return;
+      }
+      if (e.target.closest("#btn-compact-key")) { openKakaoModal(); return; }
+      if (e.target.closest("#btn-compact-mode")) { cycleMapMode(); return; }
+      if (e.target.closest("#btn-compact-track")) { state.trackCfg.showTrack = !state.trackCfg.showTrack; saveTrackCfg(); syncModeUI(); scheduleRedraw(); return; }
+      if (e.target.closest("#btn-compact-mission-line")) { state.trackCfg.showMissionRoute = !state.trackCfg.showMissionRoute; saveTrackCfg(); syncModeUI(); scheduleRedraw(); return; }
+      var runBtn = e.target.closest("#btn-run-next");
+      if (runBtn) { openMissionModal(parseInt(runBtn.getAttribute("data-num"), 10)); return; }
+      if (e.target.closest("#btn-open-fs-map") || e.target.closest("#compact-map-box")) { openFullscreenMap(null); return; }
+      var tabBtn = e.target.closest(".tab-btn");
+      if (tabBtn) { state.statTab = tabBtn.getAttribute("data-tab"); render(); return; }
+      var mItem = e.target.closest(".mission-item");
+      if (mItem) openMissionModal(parseInt(mItem.getAttribute("data-mission-num"), 10));
+    });
+
+    $("target-chips").addEventListener("click", function(e) {
+      var b = e.target.closest("[data-sel-target]");
+      if (b) { state.selTarget = parseInt(b.getAttribute("data-sel-target"), 10); renderMissionSelectors(); }
+    });
+    $("outcome-list").addEventListener("click", function(e) {
+      var b = e.target.closest("[data-sel-outcome]");
+      if (b) { state.selOutcome = parseInt(b.getAttribute("data-sel-outcome"), 10); renderMissionSelectors(); }
+    });
+    $("btn-gps-now").addEventListener("click", function() { captureGps(false); });
+    $("btn-gps-test").addEventListener("click", function() { captureGps(true); });
+    $("mini-map-canvas").addEventListener("click", function(e) {
+      var r = e.target.getBoundingClientRect(), b = state.pendingLoc || { lat: DEF_LAT, lng: DEF_LNG };
+      var cw = latLngToWorld(b.lat, b.lng, 17), ll = worldToLatLng(cw.x + (e.clientX - r.left - r.width / 2), cw.y + (e.clientY - r.top - r.height / 2), 17);
+      state.pendingLoc = { lat: ll.lat, lng: ll.lng };
+      $("gps-status").textContent = "📌 조정된 좌표: " + ll.lat.toFixed(5) + ", " + ll.lng.toFixed(5);
+      drawMiniCanvas();
+    });
+    $("btn-save-mission").addEventListener("click", saveMission);
+    $("btn-reset-mission").addEventListener("click", function() {
+      var plan = getActivePlan(); if (!plan || !state.editingNum || !plan.missions) return;
+      delete plan.missions[String(state.editingNum)]; ensureNextSlot(plan); savePlans();
+      $("modal-mission").classList.add("hidden"); render(); showToast("🔄 미션 #" + state.editingNum + " 초기화 완료");
+    });
+
+    $("btn-fab-voice").addEventListener("click", function() { $("input-voice-text").value = ""; $("speech-status").textContent = ""; $("modal-voice").classList.remove("hidden"); });
+    $("btn-start-speech").addEventListener("click", function() {
+      try {
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { $("speech-status").textContent = "이 브라우저에서는 음성 인식을 지원하지 않습니다. 직접 입력해 주세요."; return; }
+        var recog = new SR(); recog.lang = "ko-KR"; recog.interimResults = false;
+        $("speech-status").textContent = "🎙️ 듣고 있습니다... 말씀해 주세요.";
+        recog.onresult = function(ev) { $("input-voice-text").value = ev.results[0][0].transcript; $("speech-status").textContent = "✅ 인식 완료!"; };
+        recog.onerror = function() { $("speech-status").textContent = "⚠️ 음성 인식 실패 (마이크 권한 확인 또는 직접 입력)"; };
+        recog.start();
+      } catch (e) { $("speech-status").textContent = "⚠️ 음성 인식을 시작할 수 없습니다."; }
+    });
+    $("btn-apply-voice").addEventListener("click", function() { parseVoiceCommand($("input-voice-text").value); });
+
+    $("btn-open-backup").addEventListener("click", function() { $("input-import-text").value = ""; $("restore-preview-box").classList.add("hidden"); $("modal-backup").classList.remove("hidden"); });
+    $("btn-export-file").addEventListener("click", function() {
+      try {
+        var blob = new Blob([JSON.stringify(state.plans, null, 2)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a"); a.href = url; a.download = "social_experiment_backup_" + offsetDate(0) + ".json";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        showToast("📥 백업 JSON 파일이 저장되었습니다.");
+      } catch (e) { showToast("⚠️ 파일 저장 실패: 텍스트 복사를 이용해 주세요."); }
+    });
+    $("btn-export-copy").addEventListener("click", function() {
+      try {
+        var ta = document.createElement("textarea"); ta.value = JSON.stringify(state.plans);
+        document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+        showToast("📋 백업 텍스트가 클립보드에 복사되었습니다!");
+      } catch (e) { showToast("⚠️ 복사 실패"); }
+    });
+    $("input-import-file").addEventListener("change", function(e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      try {
+        var rd = new FileReader(); rd.onload = function(ev) { $("input-import-text").value = ev.target.result || ""; }; rd.readAsText(f);
+      } catch (err) {}
+    });
+    $("btn-preview-restore").addEventListener("click", function() {
+      try {
+        var raw = JSON.parse($("input-import-text").value.trim());
+        var arr = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.plans) ? raw.plans : null);
+        if (!arr) throw new Error("invalid");
+        state.pendingRestore = arr;
+        var sum = 0, tSum = 0;
+        for (var i = 0; i < arr.length; i++) {
+          sum += computeStats(arr[i]).done;
+          if (Array.isArray(arr[i].trackPoints)) tSum += arr[i].trackPoints.length;
+        }
+        $("restore-preview-text").textContent = "확인됨: 계획 " + arr.length + "개 / 완료 미션 " + sum + "건 / 이동경로 " + tSum + "점";
+        $("restore-preview-box").classList.remove("hidden");
+      } catch (e) { showToast("⚠️ 올바른 백업 JSON 형식이 아닙니다."); }
+    });
+    $("btn-restore-merge").addEventListener("click", function() {
+      if (!state.pendingRestore) return;
+      var map = {};
+      for (var i = 0; i < state.plans.length; i++) map[state.plans[i].id] = state.plans[i];
+      for (var j = 0; j < state.pendingRestore.length; j++) { ensureNextSlot(state.pendingRestore[j]); map[state.pendingRestore[j].id] = state.pendingRestore[j]; }
+      state.plans = Object.keys(map).map(function(k) { return map[k]; });
+      savePlans(); $("modal-backup").classList.add("hidden"); state.view = "home"; render(); showToast("🎉 기존 데이터에 병합 완료!");
+    });
+    $("btn-restore-replace").addEventListener("click", function() {
+      if (!state.pendingRestore) return;
+      for (var i = 0; i < state.pendingRestore.length; i++) ensureNextSlot(state.pendingRestore[i]);
+      state.plans = state.pendingRestore; savePlans(); $("modal-backup").classList.add("hidden"); state.view = "home"; render(); showToast("🎉 백업 데이터로 복원 완료!");
+    });
+
+    $("btn-fs-close").addEventListener("click", function() { $("modal-fs-map").classList.add("hidden"); });
+    $("btn-fs-mode").addEventListener("click", cycleMapMode);
+    $("btn-fs-track").addEventListener("click", function() { state.trackCfg.showTrack = !state.trackCfg.showTrack; saveTrackCfg(); syncModeUI(); updateFullscreenMap(); });
+    $("btn-fs-route").addEventListener("click", function() { state.trackCfg.showMissionRoute = !state.trackCfg.showMissionRoute; saveTrackCfg(); syncModeUI(); updateFullscreenMap(); });
+    $("btn-fs-dist").addEventListener("click", function() { state.trackCfg.showDist = !state.trackCfg.showDist; saveTrackCfg(); syncModeUI(); updateFullscreenMap(); });
+    $("btn-fs-fit").addEventListener("click", function() { var p = getActivePlan(); if (p) { fitFsMap(p); updateFullscreenMap(); } });
+    $("btn-zoom-in").addEventListener("click", function() {
+      if (isKakaoActiveMode() && kFs.map) { try { kFs.map.setLevel(Math.max(1, kFs.map.getLevel() - 1)); } catch (e) {} }
+      else { state.fs.z = Math.min(19, state.fs.z + 1); updateFullscreenMap(); }
+    });
+    $("btn-zoom-out").addEventListener("click", function() {
+      if (isKakaoActiveMode() && kFs.map) { try { kFs.map.setLevel(Math.min(14, kFs.map.getLevel() + 1)); } catch (e) {} }
+      else { state.fs.z = Math.max(12, state.fs.z - 1); updateFullscreenMap(); }
+    });
+    $("btn-fs-myloc").addEventListener("click", function() {
+      fetchCurrentPos(function(loc) {
+        if (!loc) { showToast("⚠️ 위치 권한을 확인해 주세요."); return; }
+        if (isKakaoActiveMode() && kFs.map) { try { kFs.map.panTo(new window.kakao.maps.LatLng(loc.lat, loc.lng)); } catch (e) {} updateFullscreenMap(); }
+        else { state.fs.cLat = loc.lat; state.fs.cLng = loc.lng; state.fs.z = Math.max(16, state.fs.z); updateFullscreenMap(); }
+      });
+    });
+    $("btn-fs-prev").addEventListener("click", function() {
+      var p = getActivePlan(); if (!p) return; var pts = getPlanPoints(p); if (!pts.length) return;
+      var i = -1; for (var k = 0; k < pts.length; k++) if (pts[k].num === state.fs.selNum) { i = k; break; }
+      i = i <= 0 ? pts.length - 1 : i - 1; state.fs.selNum = pts[i].num;
+      if (isKakaoActiveMode() && kFs.map) { try { kFs.map.panTo(new window.kakao.maps.LatLng(pts[i].lat, pts[i].lng)); } catch (e) {} }
+      else { state.fs.cLat = pts[i].lat; state.fs.cLng = pts[i].lng; }
+      updateFullscreenMap();
+    });
+    $("btn-fs-next").addEventListener("click", function() {
+      var p = getActivePlan(); if (!p) return; var pts = getPlanPoints(p); if (!pts.length) return;
+      var i = -1; for (var k = 0; k < pts.length; k++) if (pts[k].num === state.fs.selNum) { i = k; break; }
+      i = (i < 0 || i >= pts.length - 1) ? 0 : i + 1; state.fs.selNum = pts[i].num;
+      if (isKakaoActiveMode() && kFs.map) { try { kFs.map.panTo(new window.kakao.maps.LatLng(pts[i].lat, pts[i].lng)); } catch (e) {} }
+      else { state.fs.cLat = pts[i].lat; state.fs.cLng = pts[i].lng; }
+      updateFullscreenMap();
+    });
+    $("btn-fs-record").addEventListener("click", function() {
+      var p = getActivePlan(); if (!p) return;
+      $("modal-fs-map").classList.add("hidden"); ensureNextSlot(p); openMissionModal(computeStats(p).nextNum);
+    });
+
+    var fsc = $("fs-map-canvas");
+    fsc.addEventListener("pointerdown", function(e) {
+      state.fs.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ks = Object.keys(state.fs.ptrs);
+      if (ks.length === 1) { state.fs.drag = true; state.fs.moved = false; state.fs.sx = state.fs.lx = e.clientX; state.fs.sy = state.fs.ly = e.clientY; }
+      else if (ks.length === 2) {
+        var a = state.fs.ptrs[ks[0]], b = state.fs.ptrs[ks[1]];
+        state.fs.pinchD = Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+        state.fs.pinchZ = state.fs.z; state.fs.moved = true;
+      }
+    });
+    fsc.addEventListener("pointermove", function(e) {
+      if (!state.fs.ptrs[e.pointerId]) return;
+      state.fs.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ks = Object.keys(state.fs.ptrs);
+      if (ks.length === 2) {
+        var a = state.fs.ptrs[ks[0]], b = state.fs.ptrs[ks[1]];
+        var d = Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+        if (state.fs.pinchD > 15) { state.fs.z = Math.max(12, Math.min(19, Math.round(state.fs.pinchZ + Math.log(d / state.fs.pinchD) / Math.LN2))); updateFullscreenMap(); }
+        return;
+      }
+      if (!state.fs.drag) return;
+      var dx = e.clientX - state.fs.lx, dy = e.clientY - state.fs.ly; state.fs.lx = e.clientX; state.fs.ly = e.clientY;
+      if (Math.sqrt((e.clientX - state.fs.sx) * (e.clientX - state.fs.sx) + (e.clientY - state.fs.sy) * (e.clientY - state.fs.sy)) > 8) state.fs.moved = true;
+      var cw = latLngToWorld(state.fs.cLat, state.fs.cLng, state.fs.z), ll = worldToLatLng(cw.x - dx, cw.y - dy, state.fs.z);
+      state.fs.cLat = ll.lat; state.fs.cLng = ll.lng; updateFullscreenMap();
+    });
+    function endPtr(e) {
+      var tap = Object.keys(state.fs.ptrs).length === 1 && !state.fs.moved;
+      delete state.fs.ptrs[e.pointerId];
+      if (!Object.keys(state.fs.ptrs).length) state.fs.drag = false;
+      if (tap) {
+        var r = fsc.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, sp = fsc._spts || [];
+        for (var i = sp.length - 1; i >= 0; i--) {
+          var dx = sp[i].x - x, dy = sp[i].y - y;
+          if (Math.sqrt(dx * dx + dy * dy) <= 22) { state.fs.selNum = sp[i].num; updateFullscreenMap(); break; }
+        }
+      }
+    }
+    fsc.addEventListener("pointerup", endPtr);
+    fsc.addEventListener("pointercancel", endPtr);
+    fsc.addEventListener("wheel", function(e) {
+      e.preventDefault(); state.fs.z = Math.max(12, Math.min(19, state.fs.z + (e.deltaY < 0 ? 1 : -1))); updateFullscreenMap();
+    }, { passive: false });
+    window.addEventListener("resize", scheduleRedraw);
+
+    var pSlider = $("pocket-unlock-slider");
+    if (pSlider) {
+      pSlider.addEventListener("input", function() {
+        if (parseInt(pSlider.value, 10) >= 90) {
+          closePocketMode();
+          showToast("🔓 주머니 절전 모드가 해제되었습니다.");
+        }
+      });
+      function resetSlider() {
+        if (state.pocketOpen && parseInt(pSlider.value, 10) < 90) pSlider.value = "0";
+      }
+      pSlider.addEventListener("change", resetSlider);
+      pSlider.addEventListener("pointerup", resetSlider);
+      pSlider.addEventListener("touchend", resetSlider);
+    }
+
+    document.addEventListener("visibilitychange", function() { if (document.visibilityState === "visible") onAppResume(); });
+    window.addEventListener("focus", onAppResume);
+    window.addEventListener("pageshow", onAppResume);
+
+    var closeBtns = document.querySelectorAll("[data-close]");
+    for (var ci = 0; ci < closeBtns.length; ci++) {
+      closeBtns[ci].addEventListener("click", function() {
+        var id = this.getAttribute("data-close");
+        if (id && $(id)) $(id).classList.add("hidden");
+      });
+    }
+  }
+
+  setInterval(function() {
+    try {
+      if (state.pocketOpen) updatePocketUI();
+      if (state.view !== "detail") return;
+      var p = getActivePlan(); if (!p || !p.timer || p.timer.status !== "running") return;
+      var s = getTimerSeconds(p), se = $("live-seg-time"), te = $("live-tot-time");
+      if (se) se.textContent = formatMMSS(s.segSec);
+      if (te) te.textContent = formatMMSS(s.totalSec);
+    } catch (e) {}
+  }, 1000);
+
+  function init() {
+    try {
+      loadTrackCfg();
+      state.mapMode = loadMapMode();
+      state.plans = loadPlans();
+      bindEvents();
+      render();
+      for (var i = 0; i < state.plans.length; i++) {
+        if (state.plans[i].timer && state.plans[i].timer.status === "running") {
+          startTrackingEngine(state.plans[i], "resume");
+          break;
+        }
+      }
+      if (getKakaoKey()) {
+        ensureKakaoLoaded(function(ok) {
+          if (ok) { showToast("✅ 카카오맵 연결됨!"); scheduleRedraw(); }
+        });
+      }
+    } catch (err) {
+      try { renderHome(); } catch (e2) {}
+    }
+  }
+  if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+</body>
+</html>
